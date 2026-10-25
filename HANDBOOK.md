@@ -155,6 +155,7 @@ Note that `YTR` is the old YouTube-recording object for the lab. It was renamed 
 3. **Ideas he liked but not built yet:** Rhythm Trainer exercises could become lessons in the lesson modules. The to-do list below still applies (relay for friends, USB guitar interface, pedals and so on). He said to hold those for now.
 
 ### Change log for the next assistant
+- Oct 25 (Claude): added `.github/workflows/gemini.yml`. Shaun can run Gemini from an issue comment containing `@gemini-cli` (owner only) or from Actions > Gemini > Run workflow. Gemini edits and checks the files. The workflow rebuilds, bumps the cache if needed, commits, pushes to `main`, starts the Pages and APK builds, and replies on the issue. It needs the repo secret `GEMINI_API_KEY`.
 - Oct 25 (Claude): wrote this handoff. Nothing is half-finished. Everything above is pushed and live.
 
 ## To-do and ideas for later

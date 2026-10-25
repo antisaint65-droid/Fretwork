@@ -1,0 +1,161 @@
+name: Gemini
+
+# Ask Gemini to work on Fretwork, two ways:
+#   1. Comment on any issue with "@gemini-cli" and what you want (only the repo owner can trigger it).
+#   2. Actions tab > Gemini > Run workflow, and type the request into "prompt".
+# Gemini reads HANDBOOK.md, edits the files and runs the checks. This workflow then rebuilds index.html,
+# makes sure the cache version moved, commits, pushes to main (GitHub Pages updates the app),
+# and replies on the issue with what changed.
+
+on:
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "What should Gemini do?"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write   # to start the APK build after pushing (pushes made by this workflow don't start other workflows by themselves)
+  pages: write     # to ask GitHub Pages to rebuild the site
+
+concurrency:
+  group: gemini-fretwork
+  cancel-in-progress: false
+
+jobs:
+  gemini:
+    # Only the owner can trigger it. The repo is public, so without this anyone could make it push to the live app.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.comment.body, '@gemini-cli') &&
+       github.event.comment.author_association == 'OWNER' &&
+       github.event.comment.user.login == 'antisaint65-droid')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false   # keep the push key away from Gemini's shell
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Collect the request
+        id: req
+        env:
+          COMMENT: ${{ github.event.comment.body }}
+          INPUT: ${{ github.event.inputs.prompt }}
+        run: |
+          if [ -n "$INPUT" ]; then REQ="$INPUT"; else REQ="${COMMENT//@gemini-cli/}"; fi
+          mkdir -p .gemini
+          printf '%s\n' "$REQ" > .gemini/request.txt
+          { echo "text<<EOF_REQ"; printf '%s\n' "$REQ"; echo "EOF_REQ"; } >> "$GITHUB_OUTPUT"
+
+      - name: Say it started
+        if: github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment "${{ github.event.issue.number }}" -R "${{ github.repository }}" --body "Gemini is on it. I'll reply here when it's done (usually 5 to 20 minutes)."
+
+      - name: Run Gemini
+        id: gemini
+        uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          settings: |-
+            {
+              "model": { "maxSessionTurns": 60 },
+              "tools": {
+                "core": [
+                  "list_directory", "read_file", "read_many_files", "glob", "grep_search",
+                  "write_file", "replace",
+                  "run_shell_command(python3)", "run_shell_command(node)",
+                  "run_shell_command(git diff)", "run_shell_command(git status)", "run_shell_command(git log)",
+                  "run_shell_command(grep)", "run_shell_command(ls)", "run_shell_command(wc)", "run_shell_command(head)"
+                ]
+              }
+            }
+          prompt: |-
+            You are working on Fretwork, a guitar-learning web app (and Android APK) owned by Shaun.
+            The repo is checked out in the current directory.
+
+            FIRST read HANDBOOK.md completely, especially "What Fretwork is and the ground rules",
+            "Building and shipping the app" and "Handoff: where things stand". Follow it.
+
+            Shaun's request:
+            ---
+            ${{ steps.req.outputs.text }}
+            ---
+
+            Rules for this run:
+            - Edit only src/ files, sw.js, HANDBOOK.md, and other web files the request needs.
+              Never touch .github/, android.zip or the keystore. Android changes need the apk-test flow,
+              so if the request needs one, explain that in your summary instead of doing it.
+            - app.part.js is very large and compact: use grep_search to find code, then replace with exact, unique matches.
+            - After editing, run: python3 src/build.py
+              Then check that every inline script in index.html parses, with this command:
+              node -e "const h=require('fs').readFileSync('index.html','utf8');for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)){new Function(m[1])}console.log('scripts ok')"
+              Fix anything that fails before finishing.
+            - Bump CACHE in sw.js by one (e.g. fretwork-v72 to fretwork-v73) and update the version mentioned in HANDBOOK.md to match.
+            - Add a dated line to "Change log for the next assistant" in HANDBOOK.md: what you changed, where, and anything unfinished.
+            - Do NOT run git commit or git push. This workflow commits and pushes your changes after you finish.
+            - Finally, write a short plain-words summary for Shaun to .gemini/summary.md: what changed, what to try on his phone,
+              and anything you couldn't do. He has no computer, so keep the steps phone-friendly.
+
+      - name: Rebuild, check, commit and push to main
+        id: push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git config user.name "gemini-cli[bot]"
+          git config user.email "gemini-cli[bot]@users.noreply.github.com"
+          # never ship workflow, Android or scratch changes from this run
+          git checkout -- .github android.zip 2>/dev/null || true
+          python3 src/build.py
+          node -e "const h=require('fs').readFileSync('index.html','utf8');for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)){new Function(m[1])}console.log('scripts ok')"
+          git add -A -- . ':!.gemini' ':!.github' ':!android.zip'
+          if git diff --cached --quiet; then echo "changed=no" >> "$GITHUB_OUTPUT"; echo "Nothing changed."; exit 0; fi
+          # phones only pick up a new version when the cache name changes
+          if git diff --cached --name-only | grep -q '^index.html$' && ! git diff --cached -- sw.js | grep -q '^+.*fretwork-v'; then
+            n=$(grep -o "fretwork-v[0-9]*" sw.js | head -1 | grep -o "[0-9]*$"); m=$((n+1))
+            sed -i "s/fretwork-v$n/fretwork-v$m/" sw.js HANDBOOK.md; git add sw.js HANDBOOK.md
+          fi
+          REQ=$(head -c 200 .gemini/request.txt | tr '\n' ' ')
+          git commit -q -m "Gemini: ${REQ}" -m "Requested by @antisaint65-droid via the Gemini workflow (run ${{ github.run_id }})."
+          git push "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" HEAD:main
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Rebuild the site and the APK
+        if: steps.push.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null 2>&1 || echo "Pages will update on its own."
+          gh workflow run build-apk.yml -R "${{ github.repository }}" --ref main || echo "Couldn't start the APK build."
+
+      - name: Reply with what changed
+        if: always() && github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            if [ "${{ steps.push.outputs.changed }}" = "yes" ]; then echo "Done and pushed (${{ steps.push.outputs.sha }}). Close and reopen Fretwork in about a minute to get it."; echo;
+            elif [ "${{ job.status }}" != "success" ]; then echo "Gemini ran into a problem and nothing was pushed. Details: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; echo;
+            else echo "Gemini finished, but nothing needed to change."; echo; fi
+            [ -f .gemini/summary.md ] && cat .gemini/summary.md
+          } > reply.md
+          gh issue comment "${{ github.event.issue.number }}" -R "${{ github.repository }}" --body-file reply.md
