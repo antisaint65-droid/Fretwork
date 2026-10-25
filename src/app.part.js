@@ -965,7 +965,7 @@ function skipUI(ev,b){const el=$("tpSkip");if(!el)return;let show=false,nb=0;if(
 function tpFrame(){if($("s-song").hidden){TP.raf=0;if(typeof REC!=="undefined"&&REC.audio&&!REC.audio.paused)REC.audio.pause();return;}if(REC.on)recFrame();nkLayout();const ev=TP.parsed?TP.parsed.events:[];let b=curBeat();
   if(!REC.on&&TP.playing&&b>TP.rh.total+.25){tpCoachSummary();if(TP.loop){tpPause();TP.pos=0;tpPlay();b=curBeat();}else{const h=TP.hits,d=TP.done;tpPause();TP.pos=0;b=0;
       $("tpStatus").textContent=Mic.on&&d?"Done: "+h+" of "+d+" notes hit ("+Math.round(100*h/d)+"%).":"Finished. Press play to go again.";}}
-  if(TP.playing){const s=spb(),now=ctx.currentTime;for(let i=TP.done;i<ev.length;i++){const dt=TP.t0+ev[i].beat*s-now;if(dt>-.4)break;if(Mic.on&&!ev[i].hit){ev[i].miss=true;evCls(i,"miss",true);tpCoachMiss(i);}TP.done=i+1;}
+  if(TP.playing){const s=spb(),now=ctx.currentTime;const jumped=TP.done<ev.length&&TP.t0+ev[TP.done].beat*s-now<-2;if(jumped){TP.done=Math.max(TP.done,idxAt(b-1e-6)+1);}for(let i=TP.done;i<ev.length;i++){const dt=TP.t0+ev[i].beat*s-now;if(dt>-.4)break;if(Mic.on&&!ev[i].hit){ev[i].miss=true;evCls(i,"miss",true);tpCoachMiss(i);}TP.done=i+1;}
     if(!REC.on&&TP.secB!=null&&b>=TP.secB){tpCoachSummary();tpPause();TP.pos=TP.secA;tpPlay();b=curBeat();}}
   skipUI(ev,b);
   const ci=TP.mode==="wait"?TP.wi:(b>=0?idxAt(b):-1);const showCur=ci>=0&&ci<ev.length&&(TP.mode==="wait"||(b<=ev[ci].beat+ev[ci].dur));
@@ -1193,7 +1193,7 @@ function hwDraw(){if(!TP.parsed)return;hwLayout();hwGeo();if(!HW.prep||HW.prep.s
   const g=HW.g,w=HW.w,h=HW.h,dpr=HW.dpr;g.setTransform(dpr,0,0,dpr,0,0);const now=performance.now();const dt=Math.min(.1,(now-(HW.last||now))/1000);HW.last=now;
   const ev=TP.parsed.events,s=spb(),land=HW.land,K=H3.cam;
   let target=visBeat();if(TP.mode==="wait"&&ev[TP.wi])target=ev[TP.wi].beat;
-  if(TP.playing)HW.vb=target;else HW.vb+=(target-HW.vb)*Math.min(1,dt*9);const vb=HW.vb;
+  if(TP.playing||Math.abs(target-HW.vb)>8)HW.vb=target;else HW.vb+=(target-HW.vb)*Math.min(1,dt*9);const vb=HW.vb;
   if(TP.playing&&!HW.was){HW.playT=now;HW.startBeat=vb+(TP.rh.bpb||4);H3.flash=[];if(TP.done<HW.scored||TP.done===TP.next){HW.scored=TP.done;HW.streak=0;}}HW.was=TP.playing;
   const beatPh=((vb%1)+1)%1,active=TP.playing||TP.mode==="wait";const pulse=active?Math.exp(-beatPh*5):.15;
   if(TP.done<HW.scored)HW.scored=TP.done;
@@ -1203,6 +1203,9 @@ function hwDraw(){if(!TP.parsed)return;hwLayout();hwGeo();if(!HW.prep||HW.prep.s
   /* camera: only re-aim when upcoming notes leave the current frets, then glide there on springs */
   let lo=99,hi=-1,busy=0,vl=99,vh=-1;items.forEach(it=>{it.e.notes.forEach(n=>{const fs=[n.fret,n._slideTo!=null?n._slideTo:n.fret].filter(f=>f>0);fs.forEach(f=>{vl=Math.min(vl,f-1);vh=Math.max(vh,f);if(it.z>-.05&&it.z<1.4){lo=Math.min(lo,f);hi=Math.max(hi,f);}});});if(it.z>0&&it.z<2.2)busy+=it.e.notes.length;});
   if(hi>=0&&(lo-1<K.tLo-.01||hi>K.tHi+.01||hi-lo<K.tHi-K.tLo-3.5)){K.tLo=lo-1;K.tHi=Math.max(hi,lo+3);}
+  /* after a jump (start over, skip, seek) cut straight to the new spot instead of sliding across the neck */
+  if(Math.abs(vb-(HW.camB??vb))>4){if(hi>=0){K.tLo=lo-1;K.tHi=Math.max(hi,lo+3);}["lo","hi","mid","vLo","vHi"].forEach(k=>{K[k+"V"]=0;});K.lo=K.tLo;K.hi=K.tHi;K.mid=(K.tLo+K.tHi)/2;if(vh>=0){K.vLo=Math.min(vl,K.tLo);K.vHi=Math.max(vh,K.tHi);}H3.flash=[];H3.sparks=[];H3.fwl={};}
+  HW.camB=vb;
   const sdt=Math.min(dt,1/30);spring3(K,"lo",K.tLo,2.4,sdt);spring3(K,"hi",K.tHi,2.4,sdt);spring3(K,"mid",(K.tLo+K.tHi)/2,1.3,sdt);
   if(vh>=0){spring3(K,"vLo",Math.min(vl,K.tLo),1.8,sdt);spring3(K,"vHi",Math.max(vh,K.tHi),1.8,sdt);}
   spring3(K,"zoom",Math.max(.95,Math.min(1.5,1.22+.07*(K.tHi-K.tLo-4)-.14*Math.min(1,busy/7))),.75,sdt);h3CamSet(w,h,land);
@@ -1271,10 +1274,10 @@ function hwDraw(){if(!TP.parsed)return;hwLayout();hwGeo();if(!HW.prep||HW.prep.s
     items.forEach(it=>{const zz=TP.mode==="wait"?(it.i===TP.wi?0:9):it.z;if(zz>.55||zz<-.05)return;const a=1-Math.max(0,zz)/.55;it.e.notes.forEach(n=>{if(!n.fret)return;const fi=Math.max(1,Math.min(4,n.fret-Math.round(aL)-(span>4?Math.floor((span-4)/2):0)));const p=P3(n.fret-.2,strY(n.s),0);
       const bx=p[0]+fr,by=p[1];g.fillStyle="rgba(0,0,0,"+(.75*a)+")";g.beginPath();g.arc(bx,by,fr,0,6.283);g.fill();g.lineWidth=1.5;g.strokeStyle=rgba(n.s,a);g.stroke();g.fillStyle="rgba(255,255,255,"+a+")";g.fillText(String(fi),bx,by+.5);});});g.textBaseline="alphabetic";}
   /* a note landing: its fret posts flare with static, the string blooms, sparks fly */
-  if(TP.playing){const lastB=HW.fxBeat;for(let i=Math.max(0,iNow-2);i<ev.length;i++){const e=ev[i];if(e.beat>vb)break;if(e.beat<=lastB)continue;if(e._rep&&!e.hit)continue;
+  if(TP.playing&&Math.abs(vb-(HW.fxBeat||0))<2){const lastB=HW.fxBeat;for(let i=Math.max(0,iNow-2);i<ev.length;i++){const e=ev[i];if(e.beat>vb)break;if(e.beat<=lastB)continue;if(e._rep&&!e.hit)continue;
       e.notes.forEach(n=>{if(n.fret>0){H3.fwl[n.fret-1]=now;H3.fwl[n.fret]=now;}const p=P3(n.fret?n.fret-.5:(aL+aH)/2,strY(n.s),0);H3.flash.push({x:p[0],y:p[1],t:now,s:n.s,sc:p[2],hit:!!e.hit});
         const nP=e.hit?18:12;for(let q=0;q<nP;q++){const an=-Math.PI*(.08+.84*Math.random()),sp=((e.hit?200:140)+Math.random()*300)*p[2]/90;H3.sparks.push({x:p[0],y:p[1],vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,t:now,life:400+Math.random()*400,s:n.s,w:Math.random()<.3});}});}
-    HW.fxBeat=vb;if(H3.sparks.length>360)H3.sparks.splice(0,H3.sparks.length-360);}else HW.fxBeat=vb;
+    HW.fxBeat=vb;if(H3.sparks.length>360)H3.sparks.splice(0,H3.sparks.length-360);if(H3.flash.length>40)H3.flash.splice(0,H3.flash.length-40);}else HW.fxBeat=vb;
   H3.flash=H3.flash.filter(f=>now-f.t<520);H3.flash.forEach(f=>{const u=(now-f.t)/520,big=f.hit?1.3:1;h3Glow(g,"255,255,255",f.x,f.y,f.sc*(.35+.4*u)*big,f.sc*(.2+.2*u)*big,(1-u)*(1-u));h3Glow(g,sCol(f.s),f.x,f.y,f.sc*(.8+.6*u)*big,f.sc*(.28+.2*u),.85*(1-u));});
   if(H3.sparks.length){g.save();g.globalCompositeOperation="lighter";g.lineCap="round";
     H3.sparks=H3.sparks.filter(q=>{const age=now-q.t;if(age>q.life)return false;q.vy+=1000*dt;q.vx*=Math.pow(.35,dt);q.x+=q.vx*dt;q.y+=q.vy*dt;const a=1-age/q.life;g.strokeStyle=q.w?"rgba(255,255,255,"+a+")":rgbaL(q.s,.45,a);g.lineWidth=q.w?1.4:2;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.03,q.y-q.vy*.03);g.stroke();return true;});g.restore();}
@@ -1870,12 +1873,13 @@ async function recPoll(){if(REC.audio){const a=REC.audio;recSet(a.currentTime*10
   if(S.sp&&S.sp.refresh){const t0=performance.now();const j=await spGet("/me/player/currently-playing");if(j.err||!j.item)return false;const lat=(performance.now()-t0)/2;recSet((j.progress_ms||0)+(j.is_playing?lat:0),!!j.is_playing);REC.dur=(j.item.duration_ms||0)/1000;REC.key=songKey(j.item.name,(j.item.artists||[]).map(a=>a.name).join(", "));REC.title=j.item.name||"";REC.artist=(j.item.artists||[]).map(a=>a.name).join(", ");REC.src="Spotify";return true;}
   return false;}
 function recSet(posMs,playing){const now=performance.now();const est=REC.pos0+(REC.playing?(now-REC.t0):0);const d=posMs-est;
+  if(REC.seekT&&now-REC.seekT<2000&&Math.abs(d)>1500){REC.playing=playing;return;}
   if(REC.playing&&playing&&Math.abs(d)<150){REC.pos0=est+d*.25;}else REC.pos0=posMs;REC.t0=now;REC.playing=playing;}
 const recPos=()=>REC.audio?REC.audio.currentTime:(REC.pos0+(REC.playing?performance.now()-REC.t0:0))/1000;
 async function recCmd(a,ms){if(REC.audio){const el=REC.audio;if(a==="seek")el.currentTime=Math.max(0,ms/1000);else if(a==="play")el.play().catch(()=>{});else if(a==="pause")el.pause();setTimeout(recPoll,50);return;}
   if(window.FretworkNative&&window.FretworkNative.transport){try{window.FretworkNative.transport(a,ms||0);}catch(e){}}
   else if(S.sp&&S.sp.refresh){const t=await spToken();if(!t)return;const path=a==="seek"?"/me/player/seek?position_ms="+Math.round(ms):"/me/player/"+a;try{const r=await fetch("https://api.spotify.com/v1"+path,{method:"PUT",headers:{Authorization:"Bearer "+t}});if(r.status===403)toast("Spotify needs Premium to control playback from Fretwork.",4000);}catch(e){}}
-  if(a==="seek"){REC.pos0=ms;REC.t0=performance.now();}else{REC.pos0=recPos()*1000;REC.t0=performance.now();REC.playing=a==="play";}setTimeout(recPoll,350);}
+  if(a==="seek"){REC.pos0=ms;REC.t0=performance.now();REC.seekT=performance.now();}else{REC.pos0=recPos()*1000;REC.t0=performance.now();REC.playing=a==="play";}setTimeout(recPoll,350);}
 function recOffset(){return TP.tab&&Number.isFinite(TP.tab.syncOff)?TP.tab.syncOff:0;}
 function recSaveOffset(v){if(!TP.tab)return;TP.tab.syncOff=Math.round(v*100)/100;if(S.tabs.includes(TP.tab))save();recUI();}
 /* sync points: pairs of [time in the recording (s), beat in the tab]. One point lines the tab up;
