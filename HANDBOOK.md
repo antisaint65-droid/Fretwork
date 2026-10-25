@@ -115,7 +115,7 @@ Read this first if you're picking up Fretwork in a new chat or with another assi
 
 **Open problem: tab to recording sync.** Iron Man (Guitar Pro tab, 5:51; official audio 5:55) still doesn't line up reliably. Following works, but the matchers look at short windows, and a repeated riff fools them.
 
-**Next step (agreed): a "learning run" using dynamic time warping, built on the phone.**
+**Learning run: BUILT Oct 25 (v71), needs a real-song test.** It's the "Learn the timing" button in the following panel (`lrToggle`, `lrSolve`, `lrFinish`). It collects mic chroma for the whole song, runs subsequence DTW in 0.2 s bins against the tab's chroma grid, and saves a sync point about every 4 s (`syncLearn`). In a synthetic test with a heavily repeated riff, played 4% fast and starting mid-song, it picked the right repeat to within 0.1 s, in 29 ms. If Iron Man still fails, try multiscale DTW or other step weights, or use the guitar-only part. The original plan:
 1. While following, collect chroma frames from the mic for the whole song (`chromaFrame`, as `recFollowStep` already does).
 2. Build the tab's chroma grid (`recGrid`).
 3. Run a full-song DTW, multiscale for speed, following the method of the MIT-licensed Sync Toolbox from AudioLabs Erlangen.
