@@ -1000,7 +1000,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
   </div>
   <div class="card pad" id="ytCard">
     <b>YouTube</b>
-    <div class="small muted">Search YouTube from Song Master and play the song right there, with the tab following the video. It needs a free YouTube key (100 searches a day). The key stays on this phone.</div>
+    <div class="small muted">Search YouTube from Song Master and play the song with the tab following it. In the Android app it plays in your YouTube app, so YouTube Premium means no ads. It needs a free YouTube key (100 searches a day), which stays on this phone.</div>
     <div class="tiny muted" id="ytState">Not linked yet</div>
     <div id="ytLinkBox">
       <details class="drop"><summary>How to get a free key (about 3 minutes)</summary><div class="dropbody small">
@@ -3770,9 +3770,10 @@ function renderLearn(){const box=$("learnBox");if(!box)return;box.innerHTML="";c
 function tuneHeadsUp(){if(!TP.tab)return;if(!T.sameTuning(TP.tun,OPEN)||TP.capo){toast("Heads up: this tab is in "+T.tuningName(TP.tun)+(TP.capo?" with a capo on fret "+TP.capo:"")+". Tap “Tune my guitar” first.",5000);}}
 /* ---------- play along with the real recording ---------- */
 const REC={on:false,pos0:0,t0:0,playing:false,dur:0,key:"",src:"",lastB:0,poll:0,guideWas:true,align:false};
-function recAvailable(){return !!REC.audio||ytReady();}
+function recAvailable(){return !!REC.audio||ytReady()||ytAppMode();}
 async function recPoll(){if(REC.audio){const a=REC.audio;recSet(a.currentTime*1000,!a.paused&&!a.ended);REC.dur=a.duration||0;REC.key="";REC.src="the recording";return true;}
   if(ytReady()){ytSample();return true;}
+  if(ytAppMode())return ytAppPoll();
   return false;}
 function recSet(posMs,playing){const now=performance.now();const est=REC.pos0+(REC.playing?(now-REC.t0)*(REC.rate||1):0);const d=posMs-est;
   if(REC.seekT&&now-REC.seekT<2000&&Math.abs(d)>1500){REC.playing=playing;return;}
@@ -3780,6 +3781,7 @@ function recSet(posMs,playing){const now=performance.now();const est=REC.pos0+(R
 const recPos=()=>REC.audio?REC.audio.currentTime:(REC.pos0+(REC.playing?(performance.now()-REC.t0)*(REC.rate||1):0))/1000;
 async function recCmd(a,ms){if(REC.audio){const el=REC.audio;if(a==="seek")el.currentTime=Math.max(0,ms/1000);else if(a==="play")el.play().catch(()=>{});else if(a==="pause")el.pause();setTimeout(recPoll,50);return;}
   const P=ytReady()?YT2.player:null;if(P){try{if(a==="seek")P.seekTo(Math.max(0,ms/1000),true);else if(a==="play")P.playVideo();else if(a==="pause")P.pauseVideo();}catch(e){}}
+  else if(ytAppMode()){try{window.FretworkNative.transport(a,ms||0);}catch(e){}}
   if(a==="seek"){REC.pos0=ms;REC.t0=performance.now();REC.seekT=performance.now();}else{REC.pos0=recPos()*1000;REC.t0=performance.now();REC.playing=a==="play";}setTimeout(recPoll,350);}
 function recOffset(){return TP.tab&&Number.isFinite(TP.tab.syncOff)?TP.tab.syncOff:0;}
 function recSaveOffset(v){if(!TP.tab)return;TP.tab.syncOff=Math.round(v*100)/100;if(S.tabs.includes(TP.tab))save();recUI();}
@@ -4555,6 +4557,12 @@ async function labAiCheck(t,gtr){if(!aiOn("labcheck")||!t||!t.gp||!gtr)return;if
 const YT2={api:null,ready:false,player:null,vid:null,title:"",ch:"",lastT:-1};
 const ytKey=()=>S.yt&&S.yt.key||"";
 const ytReady=()=>!!(YT2.player&&YT2.ready&&YT2.vid);
+/* in the Android app the video plays in the YouTube app itself: your account, so YouTube Premium means no ads and it keeps playing in the background */
+const ytAppMode=()=>!!(window.FretworkNative&&window.FretworkNative.ytApp&&TP.tab&&TP.tab.yt);
+const ytSameVideo=(title,v)=>{const a=squash(npClean(title||"")),b=squash(npClean(v&&v.title||""));return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a));};
+function ytAppPoll(){let r="";try{r=window.FretworkNative.nowPlaying();}catch(e){}if(!r||r==="perm"){REC.src="";return false;}let o;try{o=JSON.parse(r);}catch(e){return false;}
+  if(!/youtube/i.test(o.app||"")||!ytSameVideo(o.title,TP.tab.yt))return false;
+  recSet(o.pos||0,!!o.playing);REC.dur=(o.dur||0)/1000||TP.tab.yt.dur||0;REC.key="yt:"+TP.tab.yt.id;REC.title=o.title||"";REC.artist=o.artist||"";REC.src="YouTube";return true;}
 const unent=x=>{const t=document.createElement("textarea");t.innerHTML=String(x||"");return t.value;};
 async function ytApi(path,params){if(!ytKey())throw new Error("Link a YouTube key in Profile first.");const u="https://www.googleapis.com/youtube/v3/"+path+"?"+new URLSearchParams(Object.assign({key:ytKey()},params));
   let r;try{r=await fetch(u);}catch(e){throw new Error("Couldn't reach YouTube. Check your internet.");}const j=await r.json().catch(()=>({}));
@@ -4572,9 +4580,12 @@ function ytLoadApi(){if(YT2.api)return YT2.api;YT2.api=new Promise(res=>{if(wind
 function ytSample(){const P=YT2.player;if(!P||!YT2.ready)return;let t=0,st=-1,dur=0;try{t=P.getCurrentTime()||0;st=P.getPlayerState();dur=P.getDuration()||0;}catch(e){return;}
   const playing=st===1;REC.dur=dur;REC.key="yt:"+YT2.vid;REC.title=YT2.title;REC.artist=YT2.ch;REC.src="the video";if(t!==YT2.lastT||playing!==REC.playing){YT2.lastT=t;recSet(t*1000,playing);}}
 async function ytOpen(v){const t=TP.tab;if(!t||!v)return;if(t.yt&&t.yt.id!==v.id){delete t.syncPts;delete t.syncOff;delete t.syncAuto;delete t.syncGem;}
-  t.yt={id:v.id,title:v.title,ch:v.ch,dur:v.dur};if(S.tabs.includes(t))save();$("ytSearchBox").hidden=true;await ytShow(t);}
+  t.yt={id:v.id,title:v.title,ch:v.ch,dur:v.dur};if(S.tabs.includes(t))save();$("ytSearchBox").hidden=true;
+  if(ytAppMode()){ytAppOpen(0);spBarTick();return;}await ytShow(t);}
+function ytAppOpen(ms){const v=TP.tab&&TP.tab.yt;if(!v)return;try{window.FretworkNative.ytApp(v.id,ms||0);}catch(e){}
+  toast("Opening it in YouTube. Once it plays, Fretwork comes back by itself and the tab follows. If it doesn't, just swipe back.",5000);}
 /* put the tab's video on the stage (or take it away) */
-async function ytShow(t){const v=t&&t.yt;const stage=$("ytStage");if(!v){if(YT2.player){try{YT2.player.stopVideo();}catch(e){}}stage.hidden=true;YT2.vid=null;if(REC.on&&!REC.audio)recStop();spBarTick();HW.w=0;return;}
+async function ytShow(t){const v=t&&t.yt;const stage=$("ytStage");if(v&&window.FretworkNative&&window.FretworkNative.ytApp){stage.hidden=true;spBarTick();return;}if(!v){if(YT2.player){try{YT2.player.stopVideo();}catch(e){}}stage.hidden=true;YT2.vid=null;if(REC.on&&!REC.audio)recStop();spBarTick();HW.w=0;return;}
   YT2.title=v.title;YT2.ch=v.ch;stage.hidden=false;HW.w=0;
   if(YT2.player&&YT2.ready){if(YT2.vid!==v.id){YT2.vid=v.id;YT2.lastT=-1;try{YT2.player.cueVideoById(v.id);}catch(e){}}spBarTick();return;}
   YT2.vid=v.id;await ytLoadApi();if(YT2.player){spBarTick();return;}
@@ -4598,10 +4609,13 @@ function spBarTick(){if($("s-song").hidden){spBarStop();return;}const t=TP.tab,v
   $("ytBtns").hidden=!has;$("tpPill").hidden=has;$("ytFind").textContent=v?"Change":"Search";
   if(REC.audio){$("spT").textContent="Playing the lab recording";$("spA").textContent="Use the Your recording buttons below";return;}
   if(!v){$("spT").textContent="Play the song from YouTube";$("spA").textContent=ytKey()?"Search for it and the tab follows the video":"Link a free YouTube key in Profile to start";$("spGem").hidden=true;return;}
-  if(ytReady())ytSample();$("spT").textContent=v.title;$("spA").textContent=(v.ch||"")+" · "+fmtDur(Math.max(0,ytReady()?recPos():0))+(v.dur?" / "+fmtDur(v.dur):"")+(REC.on?" · following":"");
+  if(ytAppMode()){const ok=REC.on||ytAppPoll();if(!REC.on&&ok&&REC.playing)recToggle();}
+  else if(ytReady())ytSample();$("spT").textContent=v.title;$("spA").textContent=(v.ch||"")+" · "+(fmtDur(Math.max(0,(ytReady()||(ytAppMode()&&REC.src==="YouTube"))?recPos():0))||"0:00")+(v.dur?" / "+fmtDur(v.dur):"")+(REC.on?" · following":"");
+  if(ytAppMode()&&!REC.on&&!REC.playing)$("spA").textContent=(v.ch||"")+" · tap play to open it in YouTube";
   $("spPP").innerHTML=REC.playing?'<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';$("spPP").setAttribute("aria-label",REC.playing?"Pause":"Play");
   $("spGem").hidden=!(REC.on&&aiOn("sync"));}
-$("spPP").addEventListener("click",async()=>{if(!ytReady()){toast("The video is still loading.",1500);return;}ytSample();if(REC.playing)recCmd("pause");else{if(!REC.on)await recToggle();recCmd("play");}setTimeout(spBarTick,300);});
+$("spPP").addEventListener("click",async()=>{if(ytAppMode()){if(!ytAppPoll()){ytAppOpen(0);return;}recCmd(REC.playing?"pause":"play");if(!REC.on&&!REC.playing)setTimeout(()=>{if(!REC.on)recToggle();},600);setTimeout(spBarTick,400);return;}
+  if(!ytReady()){toast("The video is still loading.",1500);return;}ytSample();if(REC.playing)recCmd("pause");else{if(!REC.on)await recToggle();recCmd("play");}setTimeout(spBarTick,300);});
 $("spBack").addEventListener("click",()=>{recCmd("seek",0);toast("Back to the start",1000);setTimeout(spBarTick,300);});
 $("spRew").addEventListener("click",()=>{recCmd("seek",Math.max(0,(recPos()-10)*1000));setTimeout(spBarTick,300);});
 $("spFwd").addEventListener("click",()=>{recCmd("seek",(recPos()+10)*1000);setTimeout(spBarTick,300);});
