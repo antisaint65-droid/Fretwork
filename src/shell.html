@@ -321,10 +321,7 @@ body.hw-full{overflow:hidden}
 body.hw-full .nav{opacity:0;pointer-events:none}
 .nav{transition:opacity .3s}
 .hwhud{display:none}
-.neckwrap.full .hwhud{display:block;position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
-.neckwrap.full .hwhud.show{opacity:1}
-.neckwrap.full .hwhud.show>*{pointer-events:auto}
-.hwtop{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:34px;display:flex;align-items:center;gap:8px}
+.neckwrap.full .hwhud{display:block;position:absolute;inset:0;pointer-events:none}
 .hwt{flex:1;min-width:0;font-weight:800;font-size:16px;color:#EAFBF8;text-shadow:0 2px 10px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hwscore{font:800 15px var(--mono);color:#4CF0A0;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.45)}
 .hb{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(8,12,14,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;place-items:center;color:#EAFBF8}
@@ -345,7 +342,6 @@ body.hw-full .nav{opacity:0;pointer-events:none}
 .neckwrap.hwv .nkhint{top:auto;bottom:12px;left:12px;right:auto}
 .neckwrap.full .nkhint{top:auto;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%);z-index:2}
 .tvrow{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:rgba(31,224,204,.07);border:1px solid rgba(31,224,204,.3)}
-.hwtop{top:42px;left:auto!important;width:auto;display:grid!important;grid-template-columns:repeat(2,44px);gap:8px;direction:rtl}
 .hwtop>*{direction:ltr}
 .hwtop .hb.txt{padding:0;font-size:12px}
 .hwt{display:none}
@@ -353,7 +349,24 @@ body.hw-full .nav{opacity:0;pointer-events:none}
 .hb[aria-pressed="true"]{background:rgba(31,224,204,.28);border-color:var(--accent)}
 .hb.big{width:52px;height:52px}
 label.hb{cursor:pointer}
-@media (orientation:portrait){.hwtop{top:auto;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:0!important;right:0!important;display:flex!important;justify-content:center;flex-wrap:wrap;direction:ltr}}
+/* highway controls: a glass sidebar that slides off the right edge, leaving a small pull tab */
+.hwrail{position:absolute;right:0;top:50%;display:flex;align-items:center;pointer-events:auto;transform:translate3d(0,-50%,0);transition:transform .5s cubic-bezier(.22,.9,.24,1);will-change:transform}
+.hwhud:not(.show) .hwrail{transform:translate3d(calc(100% - 30px),-50%,0)}
+.hwtop{display:grid;grid-template-columns:repeat(2,44px);gap:10px;direction:rtl;padding:14px max(14px,env(safe-area-inset-right,0px)) 14px 12px;border-radius:24px 0 0 24px;
+  background:linear-gradient(160deg,rgba(18,28,32,.78),rgba(4,8,10,.82));backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+  border:1px solid rgba(120,255,240,.16);border-right:0;box-shadow:-10px 0 40px rgba(0,0,0,.5),inset 1px 0 0 rgba(255,255,255,.06)}
+.hwtab{width:30px;height:72px;margin-right:-1px;border-radius:16px 0 0 16px;border:1px solid rgba(120,255,240,.22);border-right:0;display:grid;place-items:center;color:#BFFCF4;
+  background:linear-gradient(160deg,rgba(18,28,32,.82),rgba(4,8,10,.86));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:-6px 0 22px rgba(0,0,0,.45)}
+.hwtab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s cubic-bezier(.22,.9,.24,1)}
+.hwhud:not(.show) .hwtab svg{transform:rotate(180deg)}
+.hwhud:not(.show) .hwtab{color:#3FF5E6;box-shadow:-6px 0 22px rgba(0,0,0,.45),0 0 16px rgba(63,245,230,.25)}
+.hwhud:not(.show) .hwtop{pointer-events:none}
+@media (orientation:portrait){
+  .hwrail{right:auto;left:50%;top:auto;bottom:0;flex-direction:column;transform:translate3d(-50%,0,0)}
+  .hwhud:not(.show) .hwrail{transform:translate3d(-50%,calc(100% - 30px),0)}
+  .hwtop{display:flex;flex-wrap:wrap;justify-content:center;direction:ltr;width:max-content;max-width:calc(100vw - 24px);border:1px solid rgba(120,255,240,.16);border-bottom:0;border-radius:24px 24px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+  .hwtab{width:72px;height:30px;margin:0 0 -1px;border:1px solid rgba(120,255,240,.22);border-bottom:0;border-radius:16px 16px 0 0}
+  .hwtab svg{transform:rotate(90deg)}.hwhud:not(.show) .hwtab svg{transform:rotate(-90deg)}}
 .mssec{display:grid;gap:8px}.mssec.empty .slist{display:none}
 .mshead{display:flex;justify-content:space-between;align-items:baseline;padding:4px 2px 0;border-top:1px solid var(--line)}
 .npimg{width:52px;height:52px;border-radius:10px;object-fit:cover}
@@ -1017,6 +1030,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div class="neckwrap" id="nkBox"><canvas id="hwCv" aria-label="Note highway"></canvas><canvas id="neckCv" height="200"></canvas><div class="nkbadge" id="nkBadge">Standard</div><div class="nkhint" id="nkHint" hidden></div><button class="skipbtn" id="tpSkip" hidden></button>
        <button class="hwfull" id="hwFullBtn" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
        <div class="hwhud" id="hwHud">
+         <div class="hwrail" id="hwRail"><button class="hwtab" id="hwTab" aria-label="Hide controls" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
          <div class="hwtop"><div class="hwt" id="hwTitle"></div><span class="hwscore" id="hwScore" hidden></span>
            <button class="hb txt" id="hwRec" aria-pressed="false" aria-label="Play with recording">Rec</button><button class="hb txt" id="hwLoop" aria-label="Loop this section">Loop</button><button class="hb txt" id="hwRecE" hidden aria-label="Notes sooner">Sooner</button><button class="hb txt" id="hwRecL" hidden aria-label="Notes later">Later</button>
            <button class="hb" id="hwExit" aria-label="Leave full screen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1024,7 +1038,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
            <button class="hb" id="hwMic" aria-pressed="false" aria-label="Microphone"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" /></svg></button>
            <button class="hb txt" id="hwWait" aria-pressed="false" aria-label="Wait mode">Wait</button>
            <label class="hb" for="impFile" id="hwUpload" aria-label="Upload a Guitar Pro file" title="Upload .gp file"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></label>
-           <button class="hb txt" id="hwSpeed" aria-label="Speed">1x</button></div>
+           <button class="hb txt" id="hwSpeed" aria-label="Speed">1x</button></div></div>
        </div></div></div>
     <div class="callout card pad" id="tpTuneWarn" hidden style="background:#16191B;border-color:rgba(78,239,222,.4)"><div class="small" id="tpTuneWarnTxt"></div><div class="row"><button class="btn small" id="tpTuneMatch">Tune my guitar</button></div></div>
     <div class="spbar" id="spBar" hidden>
@@ -1048,7 +1062,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
         <button class="chip" id="tpWaitChip" aria-pressed="false">Wait mode</button>
         <button class="chip" id="tpGuideChip" aria-pressed="true">Guide sound</button>
         <button class="chip" id="tpSecChip" aria-pressed="true" hidden>Section ✕</button>
-        <button class="chip" id="tpRecChip" aria-pressed="false">Play with recording</button><button class="chip" id="tpLoopSec">Loop section</button><button class="chip" id="tpTvChip" aria-pressed="false">TV mode</button><button class="chip" id="tpBgChip" aria-pressed="true">Album art backdrop</button>
+        <button class="chip" id="tpRecChip" aria-pressed="false">Play with recording</button><button class="chip" id="tpLoopSec">Loop section</button><button class="chip" id="tpTvChip" aria-pressed="false">TV mode</button>
       </div>
       <div class="tvrow" id="tpLabRow" hidden>
         <div class="small"><b>Your recording</b></div>
