@@ -3794,7 +3794,10 @@ async function recAutoAlign(){if(REC.align)return;if(!REC.playing){toast("Play t
   const g=recGrid(),tm=(frames[0].t+frames[frames.length-1].t)/2;let r;
   /* already synced: only look nearby, so a repeated chorus can't fool it */
   if(recSynced())r=recSearch(frames,-6,6,recToBeat);
-  if(!r||r.best-r.mean<.08){const base=t=>t/g.s;r=recSearch(frames,frames[0].t-g.tot,frames[frames.length-1].t,base);if(r.best-r.mean>=.08){btn.textContent="Auto-align";recAddPt(tm,(tm-r.d)/g.s,true);toast("Aligned with the recording",1800);return;}}
+  if(!r||r.best-r.mean<.08){
+    /* search near where the song's length says we should be, never the whole song: a riff that repeats would fool it */
+    const lenMap=recLenMap(),base=t=>recLenBeat(t,lenMap);r=recSearch(frames,-15,15,base);
+    if(r.best-r.mean>=.1){btn.textContent="Auto-align";recAddPt(tm,base(tm-r.d),true);toast("Aligned with the recording",1800);return;}}
   else{btn.textContent="Auto-align";recAddPt(tm,recToBeat(tm-r.d));toast("Aligned with the recording",1800);return;}
   btn.textContent="Auto-align";toast("Couldn't match it. Turn the volume up, or tap when the guitar comes in.",4500);}
 /* keep in sync: keeps listening and gently corrects drift */
@@ -3809,15 +3812,24 @@ function recFollowStep(){if(!REC.on||!REC.playing||!recSynced()){RF.frames=[];re
 async function recToggle(){if(REC.on){recStop();return;}if(!recAvailable()){toast(window.FretworkNative?"Allow Fretwork to see what's playing first (Listening now page).":"Connect Spotify first on the Listening now page.",4500);return;}
   const ok=await recPoll();if(!ok){toast("Start the song in Spotify, then try again.",3500);return;}tpStop();ac();REC.on=true;REC.guideWas=TP.guide;TP.guide=false;TP.speed=1;$("tpSpeed").textContent="1x";
   $("tpGuideChip").setAttribute("aria-pressed","false");clearInterval(REC.poll);REC.poll=setInterval(recPoll,REC.audio?100:window.FretworkNative?300:2000);REC.lastB=-1;TP.done=0;TP.hits=0;HW.streak=0;
-  if(TP.tab&&REC.key&&TP.tab.syncKey&&TP.tab.syncKey!==REC.key)toast("Spotify is playing a different song than this tab.",3500);
+  const reset=recSanity();
+  if(!reset&&TP.tab&&REC.key&&TP.tab.syncKey&&TP.tab.syncKey!==REC.key&&!recMatchesTab())toast("Spotify is playing a different song than this tab.",3500);
   else if(!REC.audio&&recAutoMap())toast("Lined up with Spotify. If it's off, double-tap the highway when you hear a note hit the line.",4500);
   if(S.keepSync&&!RF.on&&!REC.audio)recFollowToggle();recUI();}
+/* where the tab should be from the song's length alone: start with the track, stretched to end with it when the lengths are close */
+function recLenMap(){const s=spb(),tot=TP.rh.total,dur=REC.dur||0,tabDur=tot*s;if(dur>20&&tabDur>20){const r=dur/tabDur;if(r>.86&&r<1.16)return[[0,0],[tabDur*r,tot]];}return[[0,0]];}
+function recLenBeat(t,P){const s=spb();if(P.length<2)return t/s;return P[0][1]+(t-P[0][0])*(P[1][1]-P[0][1])/Math.max(.05,P[1][0]-P[0][0]);}
+/* saved sync points that are badly off (set against another recording, or a riff matched in the wrong place) get thrown out */
+function recSanity(){const t=TP.tab;if(!t||REC.audio||!TP.parsed)return false;const pts=recPts();if(!pts.length&&!Number.isFinite(t.syncOff))return false;
+  const other=REC.key&&t.syncKey&&t.syncKey!==REC.key;const L=recLenMap();const now=recPos();const exp=recLenBeat(now,L),got=recToBeat(now);const s=spb();
+  const off=Math.abs(got-exp)*s;const lenOk=L.length>1;
+  if(other||(lenOk&&off>30)||(!lenOk&&now<60&&off>45)){delete t.syncPts;delete t.syncOff;delete t.syncAuto;if(S.tabs.includes(t))save();return true;}return false;}
 /* first time with a song: line the tab up with Spotify's track by itself.
    The tab starts when the song starts, stretched so it ends when the track ends (if the lengths are close). */
 function recAutoMap(){const t=TP.tab;if(!t||recSynced()||!TP.parsed||!TP.parsed.events.length)return false;const dur=REC.dur||0;const s=spb();const tot=TP.rh.total;
   const endB=tot;/* the whole song, not just this part (another guitar may play the ending) */const tabDur=endB*s;let P;
   if(dur>20&&tabDur>20){const r=dur/tabDur;P=r>.86&&r<1.16?[[0,0],[Math.min(dur,tabDur*r),endB]]:[[0,0]];}else P=[[0,0]];
-  recSavePts(P);t.syncAuto=1;save();return true;}
+  recSavePts(P);t.syncAuto=1;if(REC.key)t.syncKey=REC.key;save();return true;}
 function recStop(){REC.on=false;if(RF.on&&!S.keepSync)recFollowStop();if(REC.audio)REC.audio.pause();clearInterval(REC.poll);TP.guide=REC.guideWas;$("tpGuideChip").setAttribute("aria-pressed",TP.guide?"true":"false");if(TP.playing){TP.playing=false;TP.mode=null;Mic.subs.delete(tpMicTimed);}TP.pos=Math.max(0,TP.pos);setPlayIcons();recUI();}
 function recFrame(){const s=spb();const c=ac();const b=recToBeat(recPos());
   if(REC.playing&&!TP.playing){TP.playing=true;TP.mode="play";TP.done=Math.max(0,idxAt(b-1e-6)+1);TP.hits=0;Mic.subs.add(tpMicTimed);setPlayIcons();}
