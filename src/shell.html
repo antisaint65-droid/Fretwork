@@ -765,6 +765,7 @@ body.lefty .tzboard{transform:scaleX(-1)}body.lefty .tzboard .sb{scale:-1 1}
 .spf{grid-area:follow}.spf[aria-pressed="true"]{background:#1ED760!important;color:#000!important;border-color:#1ED760!important}
 .spbtns{grid-area:btns;display:flex;justify-content:center;gap:14px}.spbtns button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;padding:0}
 .spbtns button svg{width:20px;height:20px;fill:#fff}.spbtns .pp{width:54px;height:54px;background:#1ED760}.spbtns .pp svg{fill:#000;width:22px;height:22px}
+#spGem{background:rgba(255,200,90,.16)}#spGem svg{fill:#FFC93A}#spGem.busy{animation:gemPulse 1s ease-in-out infinite}@keyframes gemPulse{50%{background:rgba(255,200,90,.42)}}
 .nphero .npart{cursor:pointer}
 .spc{display:grid;gap:12px;text-align:center;justify-items:center;padding:6px 4px}.spc b{font:700 22px var(--sans)}.spc p{margin:0;color:rgba(255,255,255,.75);line-height:1.45}.spc .btn{width:100%}
 .spcic{width:64px;height:64px;border-radius:20px;background:#1ED760;display:grid;place-items:center}.spcic svg{width:32px;height:32px;fill:none;stroke:#000;stroke-width:2}
@@ -1042,7 +1043,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div class="spbar" id="spBar" hidden>
       <button class="spart" id="spArt" aria-label="Open Spotify"></button>
       <div class="spinfo"><div class="spt" id="spT"></div><div class="spa" id="spA"></div></div>
-      <div class="spbtns"><button id="spBack" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12L18 6v12z"/></svg></button><button id="spRew" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button><button class="pp" id="spPP" aria-label="Play Spotify"></button><button id="spFwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7z"/></svg></button></div>
+      <div class="spbtns"><button id="spBack" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12L18 6v12z"/></svg></button><button id="spRew" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button><button class="pp" id="spPP" aria-label="Play Spotify"></button><button id="spFwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7z"/></svg></button><button id="spGem" aria-label="Line up the tab with Gemini" hidden><svg viewBox="0 0 24 24"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.6L12 16l-1.8-5.4L4.5 9l5.7-1.4zM19 15l.9 2.4 2.3.8-2.3.8L19 21.5l-.9-2.5-2.3-.8 2.3-.8z"/></svg></button></div>
       <button class="chip spf" id="spFollow" aria-pressed="false">Follow</button>
     </div>
     <div class="pill" id="tpPill"><div class="in">
@@ -1068,7 +1069,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
       </div>
       <div class="tvrow" id="tpRecRow" hidden>
         <div class="small"><b>Following the recording</b></div><div class="tiny muted" id="tpRecStat"></div>
-        <div class="row"><button class="btn small" id="tpRecTap">Tap when the guitar starts</button><button class="btn small ghost" id="tpRecAuto">Auto-align</button></div>
+        <div class="row"><button class="btn small" id="tpRecGem">Sync with Gemini</button><button class="btn small ghost" id="tpRecTap">Tap when the guitar starts</button><button class="btn small ghost" id="tpRecAuto">Auto-align</button></div>
         <div class="small" style="margin-top:4px">Move the notes</div>
         <div class="row"><button class="chip" id="tpRecM1">1 s sooner</button><button class="chip" id="tpRecM01">A bit sooner</button><button class="chip" id="tpRecP01">A bit later</button><button class="chip" id="tpRecP1">1 s later</button></div>
         <div class="row"><button class="chip" id="tpRecFollow" aria-pressed="false">Keep in sync</button><button class="chip" id="tpRecReset">Start over</button></div>

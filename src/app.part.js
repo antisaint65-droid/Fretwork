@@ -1194,7 +1194,7 @@ function hwDraw(){if(!TP.parsed)return;hwLayout();hwGeo();if(!HW.prep||HW.prep.s
   const ev=TP.parsed.events,s=spb(),land=HW.land,K=H3.cam;
   let target=visBeat();if(TP.mode==="wait"&&ev[TP.wi])target=ev[TP.wi].beat;
   if(TP.playing||Math.abs(target-HW.vb)>8)HW.vb=target;else HW.vb+=(target-HW.vb)*Math.min(1,dt*9);const vb=HW.vb;
-  if(TP.playing&&!HW.was){HW.playT=now;HW.startBeat=vb+(TP.rh.bpb||4);H3.flash=[];if(TP.done<HW.scored||TP.done===TP.next){HW.scored=TP.done;HW.streak=0;}}HW.was=TP.playing;
+  if(TP.playing&&!HW.was){HW.playT=REC.on?now-2000:now;HW.startBeat=REC.on?vb:vb+(TP.rh.bpb||4);H3.flash=[];if(TP.done<HW.scored||TP.done===TP.next){HW.scored=TP.done;HW.streak=0;}}HW.was=TP.playing;
   const beatPh=((vb%1)+1)%1,active=TP.playing||TP.mode==="wait";const pulse=active?Math.exp(-beatPh*5):.15;
   if(TP.done<HW.scored)HW.scored=TP.done;
   if(Mic.on&&TP.mode==="play"){for(;HW.scored<TP.done;HW.scored++){const e=ev[HW.scored];if(!e)break;if(e.hit){HW.streak++;if(HW.streak>HW.best)HW.best=HW.streak;if([10,25,50,100,150,200,300].includes(HW.streak))hwPop(HW.streak+" note streak");}else{if(HW.streak>=10)hwPop("Streak ended",1);HW.streak=0;}}}else HW.scored=TP.done;
@@ -2459,9 +2459,10 @@ const AIF=[
   {id:"listen",n:"Listen to me play",d:"Hears a short clip for buzzing, muted strings and uneven strumming.",m:"flash",cost:"Medium",lim:10},
   {id:"tabphoto",n:"Photo of a tab",d:"Turns a picture of a tab or chord sheet into a playable tab.",m:"flash",cost:"Medium",lim:6},
   {id:"labcheck",n:"Lab tab check",d:"Labels song sections, names the chords and adds an easy chords part to lab tabs.",m:"flash",cost:"Heavy",lim:4},
+  {id:"sync",n:"Line up tabs with Spotify",d:"Hears 15 seconds of the song and lines the tab up with what's playing, even when a riff repeats.",m:"flash",cost:"Light",lim:20},
   {id:"chordrec",n:"Chord chart from a recording",d:"Writes out the chords from 40 seconds of a song playing out loud.",m:"flash",cost:"Heavy",lim:5}];
 const AIM={lite:"Flash-Lite",flash:"Flash"};
-function aiS(){S.ai=S.ai||{};S.ai.f=S.ai.f||{tips:true,ask:true,coach:true,facts:true};if(S.ai.f.ytfind===undefined)S.ai.f.ytfind=true;S.ai.voice=S.ai.voice||{on:false,name:"am_michael",talk:"normal"};return S.ai;}
+function aiS(){S.ai=S.ai||{};S.ai.f=S.ai.f||{tips:true,ask:true,coach:true,facts:true};if(S.ai.f.ytfind===undefined)S.ai.f.ytfind=true;if(S.ai.f.sync===undefined)S.ai.f.sync=true;S.ai.voice=S.ai.voice||{on:false,name:"am_michael",talk:"normal"};return S.ai;}
 const aiLinked=()=>!!(S.ai&&S.ai.key&&S.ai.models);
 const aiOn=id=>aiLinked()&&!!aiS().f[id];
 function aiUse(id,add){const a=aiS();const d=dkey(new Date());if(!a.use||a.use.d!==d)a.use={d,c:{}};if(add){a.use.c[id]=(a.use.c[id]||0)+1;save();}return a.use.c[id]||0;}
@@ -2668,7 +2669,7 @@ async function spBarTick0(){if($("s-song").hidden){spBarStop();return;}const bar
   const art=NP.cur&&songKey(NP.cur.title,NP.cur.artist)===REC.key&&NP.cur.img?NP.cur.img:(ALB.img&&recMatchesTab()?ALB.img.src:"");const im=$("spArt");if(art){if(im.dataset.src!==art){im.innerHTML='<img alt="" src="'+esc(art)+'">';im.dataset.src=art;}}else if(im.dataset.src!==""){im.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';im.dataset.src="";}
   /* auto link: when Spotify is playing the song you have open, the tab follows it by itself */
   const k=TP.tab&&TP.tab.id;if(!REC.on&&REC.playing&&!TP.playing&&recMatchesTab()&&S.autoFollow!==false&&!SPB.auto[k]){SPB.auto[k]=1;await recToggle();toast("Following Spotify",1800);}
-  $("spFollow").setAttribute("aria-pressed",REC.on?"true":"false");$("spFollow").textContent=REC.on?"Following":"Follow";}
+  $("spFollow").setAttribute("aria-pressed",REC.on?"true":"false");$("spFollow").textContent=REC.on?"Following":"Follow";$("spGem").hidden=!(REC.on&&aiOn("sync"));}
 /* the Spotify buttons drive the tab too. Same song: play links them so the tab follows Spotify.
    Different song, or following switched off: the tab plays, pauses and skips right alongside it. */
 function spTabFollow(){const k=TP.tab&&TP.tab.id;if(k)SPB.auto[k]=1;return recToggle();}
@@ -2682,6 +2683,56 @@ $("spBack").addEventListener("click",()=>{recCmd("seek",0);spTabSeek(0);toast("B
 $("spRew").addEventListener("click",()=>{recCmd("seek",Math.max(0,(recPos()-10)*1000));spTabSeek(curBeat()-10/spb());setTimeout(spBarTick,400);});
 $("spFwd").addEventListener("click",()=>{recCmd("seek",(recPos()+10)*1000);spTabSeek(curBeat()+10/spb());setTimeout(spBarTick,400);});
 $("spArt").addEventListener("click",()=>openSpotify());
+/* ---------- Sync with Gemini: it hears a bit of the song and says where in the tab we are ----------
+   Gemini gives the rough spot (lyrics first, then the riff and section), then the chroma matcher
+   tightens it within a couple of seconds, so a repeated riff can't fool it. */
+const sec1=t=>(Math.round(t*10)/10)+"s";
+function gsTimeline(){const s=spb(),ev=TP.parsed.events,out={secs:[],lyr:[],notes:[]};
+  (TP.secs||[]).forEach(x=>out.secs.push(sec1(x.beat*s)+" "+x.name));
+  if(TP.lyr&&TP.lyr.length){if(!HW.lyrLines||!HW.lyrLines.length)hwLyrPrep();(HW.lyrLines||[]).forEach(ln=>{let t="";for(let i=ln.a;i<=ln.b;i++){const k=TP.lyr[i];t+=(t&&!(TP.lyr[i-1]&&TP.lyr[i-1].j)?" ":"")+String(k.t||"").trim();}
+    t=t.replace(/\s+/g," ").trim();if(t)out.lyr.push({t:TP.lyr[ln.a].beat*s,text:t});});}
+  const bars=TP.barBeats&&TP.barBeats.length?TP.barBeats:Array.from({length:Math.ceil(TP.rh.total/(TP.rh.bpb||4))},(_,i)=>i*(TP.rh.bpb||4));
+  for(let i=0;i<bars.length;i+=2){const b0=bars[i],b1=bars[i+2]!=null?bars[i+2]:TP.rh.total;const names=[];
+    ev.forEach(e=>{if(e.beat<b0||e.beat>=b1||!e.notes.length)return;const lo=e.notes.reduce((a,n)=>n.m<a.m?n:a,e.notes[0]);const nm=NOTES[((lo.m%12)+12)%12]+(e.notes.length>=3?"(chord)":"");if(names[names.length-1]!==nm)names.push(nm);});
+    if(names.length)out.notes.push(sec1(b0*s)+" "+names.slice(0,10).join(" "));}
+  return out;}
+const gsWords=x=>String(x||"").toLowerCase().replace(/[^a-z0-9' ]/g," ").split(/\s+/).filter(w=>w.length>1);
+function gsMatchLine(words,lines){const hw=gsWords(words).slice(0,6);if(hw.length<2)return [];const res=[];
+  lines.forEach(L=>{const lw=gsWords(L.text);let hit=0;hw.forEach((w,i)=>{if(lw.slice(Math.max(0,i-2),i+4).includes(w))hit++;});if(hit/hw.length>=.6)res.push(L);});return res;}
+async function gemSync(){if(!TP.tab||!TP.parsed||!TP.parsed.events.length)return;if(!aiNeed("sync"))return;
+  if(!REC.on){await recToggle();if(!REC.on)return;}
+  await recPoll().catch(()=>{});if(!REC.playing){toast("Play the song in Spotify out loud (not on headphones), then tap again.",4000);return;}
+  if(GS.busy)return;GS.busy=true;const btns=[$("spGem"),$("tpRecGem")];btns.forEach(b=>b&&b.classList.add("busy"));const tb=$("tpRecGem");
+  const frames=[];const sub=fr=>{if(fr.rms<GATE*1.2)return;frames.push(chromaFrame(fr));};
+  try{const SEC=15;const clipStart=recPos();
+    const recP=recordClip(SEC,k=>{if(tb)tb.textContent="Listening… "+k;if(k===SEC)toast("Listening to the song for 15 seconds…",2500);});Mic.subs.add(sub);
+    const blob=await recP;Mic.subs.delete(sub);if(!blob)return;if(tb)tb.textContent="Asking Gemini…";
+    const tl=gsTimeline(),s=spb(),tabDur=TP.rh.total*s,m=artMeta();
+    const prompt="You are lining up a guitar tab with a recording of \""+(m.title||TP.tab.title)+"\""+(m.artist?" by "+m.artist:"")+". The audio is "+SEC+" seconds recorded through a phone mic while the song played out loud (expect room noise).\n"+
+      "TAB TIMELINE, in seconds from the start of the tab:\n"+(tl.secs.length?"Sections: "+tl.secs.join("; ")+"\n":"")+
+      (tl.lyr.length?"Sung lines from the tab file:\n"+tl.lyr.map(l=>sec1(l.t)+" "+l.text).join("\n")+"\n":"")+
+      "Guitar notes, two bars per line (lowest note of each hit):\n"+tl.notes.join("\n")+"\n"+
+      "The tab is "+fmtDur(tabDur)+" long and the track is "+(REC.dur?fmtDur(REC.dur):"unknown")+"; the track was at "+sec1(clipStart)+" when the clip started, but the tab may be shifted from the track by up to a minute.\n"+
+      "1) List the sung words you hear, with the second in the clip where each line starts (just the first few words of each line).\n"+
+      "2) Work out the moment in the TAB TIMELINE that matches the START of the clip. Use the lyrics first if any are sung, then the riff, section and note pattern. Riffs repeat, so use everything to pick the right repeat.\n"+
+      "Reply with ONLY JSON: {\"tab_time_at_clip_start\": seconds or null, \"confidence\": 0 to 1, \"heard\": [{\"t\": seconds into clip, \"words\": \"first few words\"}], \"where\": \"short description, like second verse or main riff\"}";
+    const j=await gem("sync",[{text:prompt},await wavPart(blob,SEC+1)],{json:true,max:700,temp:.1,timeout:60000,system:"You line up guitar tabs with recordings. Be precise about times. Never write out full song lyrics; a few words per line is enough."});
+    /* sung lines are the most precise anchor: every match gives an estimate of where the clip started in the tab */
+    let est=Number.isFinite(+j.tab_time_at_clip_start)?+j.tab_time_at_clip_start:null;const conf=+j.confidence||0;const ests=[];
+    (j.heard||[]).forEach(h=>{const cands=gsMatchLine(h.words,tl.lyr);if(!cands.length||!Number.isFinite(+h.t))return;
+      const pick=cands.map(L=>L.t-+h.t).sort((a,b)=>Math.abs(a-(est??clipStart))-Math.abs(b-(est??clipStart)))[0];if(est==null||Math.abs(pick-est)<25)ests.push(pick);});
+    let T0=null,how="";if(ests.length){ests.sort((a,b)=>a-b);T0=ests[ests.length>>1];how="lyrics";}else if(est!=null&&conf>=.35){T0=est;how=j.where||"the riff";}
+    if(T0==null){toast("Gemini couldn't tell where we are. Turn the song up, or try during a part with singing.",4500);return;}
+    /* tighten it with the notes the mic heard, only a couple of seconds either way */
+    const base=t=>(T0+(t-clipStart))/s;let d=0;if(frames.length>=30){const r=recSearch(frames,-2.5,2.5,base);if(r.n>10&&r.best-r.mean>=.06)d=r.d;}
+    const tm=(frames.length?(frames[0].t+frames[frames.length-1].t)/2:clipStart+SEC/2),b=(T0+(tm-d-clipStart))/s;
+    const tot=TP.rh.total,r=REC.dur?REC.dur/tabDur:0;
+    if(TP.tab.syncAuto||!recPts().length){const P=[[tm,b]];if(r>.86&&r<1.16&&b<tot-1)P.push([tm+(tot-b)*s*r,tot]);recSavePts(P);}else recAddPt(tm,b);
+    TP.tab.syncGem=1;save();recUI();toast("Lined up"+(how==="lyrics"?" by the lyrics":j.where?" ("+j.where+")":"")+(d?", fine-tuned by ear":"")+".",3500);}
+  catch(e){toast(aiErrMsg(e)||"Couldn't line it up this time.",4000);}
+  finally{Mic.subs.delete(sub);GS.busy=false;btns.forEach(b=>b&&b.classList.remove("busy"));if(tb)tb.textContent="Sync with Gemini";}}
+const GS={busy:false};
+$("spGem").addEventListener("click",gemSync);$("tpRecGem").addEventListener("click",gemSync);
 $("spFollow").addEventListener("click",()=>{const k=TP.tab&&TP.tab.id;if(k)SPB.auto[k]=1;recToggle();setTimeout(spBarTick,300);});
 /* one-tap connect on Android: ask once, and confirm when access is switched on */
 function spConnectPrompt(){const n=window.FretworkNative;if(!n||!n.nowPlaying)return;let r="";try{r=n.nowPlaying();}catch(e){}if(r!=="perm"){if(!S.npHad){S.npHad=1;save();}return;}if(S.npAsked&&!S.npHad)return;delete S.npHad;
