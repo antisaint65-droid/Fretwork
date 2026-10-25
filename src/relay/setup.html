@@ -1,0 +1,125 @@
+<title>Fretwork Lab Relay Setup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* single column phone checklist; steps are a real sequence */
+:root{--bg:#f6f3ef;--card:#fffdfa;--fg:#2a2420;--mute:#6f645b;--line:#e3dbd2;--acc:#b5651d;--ok:#2f7d4f;
+--disp:"Fraunces",Georgia,serif;--body:"Figtree",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1613;--card:#241f1b;--fg:#efe7de;--mute:#a89b8e;--line:#3a322b;--acc:#e09a55;--ok:#6cc18f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1613;--card:#241f1b;--fg:#efe7de;--mute:#a89b8e;--line:#3a322b;--acc:#e09a55;--ok:#6cc18f;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+main{max-width:640px;margin:0 auto;display:grid;gap:18px}
+h1{font:600 1.9rem/1.15 var(--disp);margin:0;text-wrap:balance}
+.lede{color:var(--mute);margin:0}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:s}
+li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;counter-increment:s;display:grid;gap:8px;min-width:0}
+li h2{font:600 1.1rem var(--disp);margin:0;display:flex;gap:10px;align-items:baseline}
+li h2::before{content:counter(s);font:600 .8rem var(--body);color:var(--bg);background:var(--acc);border-radius:99px;min-width:22px;height:22px;display:inline-grid;place-items:center}
+p{margin:0}
+.k{font:13px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
+.tag{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+button{font:600 15px var(--body);background:var(--acc);color:var(--bg);border:0;border-radius:10px;padding:12px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.done{color:var(--ok);font-weight:600}
+pre{font:12px/1.45 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:180px;overflow:auto;margin:0;white-space:pre}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td{border-top:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td:first-child{font:13px var(--mono);white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+</style>
+<main>
+<h1>Fretwork Lab Relay Setup</h1>
+<p class="lede">One-time setup so friends can make tabs with just an invite code. Free, about 10 minutes, all on your phone.</p>
+<ol>
+<li><h2>Fix your GitHub token</h2>
+<p>Open GitHub → Settings → Developer settings → Fine-grained tokens. Open the one that failed and tap <b>Regenerate token</b>. If that fails, delete it and make a new one.</p>
+<p class="note">Repository access: only <span class="k">fretwork-lab</span>. Permissions: <b>Contents</b> Read and write, <b>Actions</b> Read-only. Copy the token and keep it handy. Don't send it to me.</p></li>
+<li><h2>Make a free Cloudflare account</h2>
+<p>Go to <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">dash.cloudflare.com/sign-up</a>. No card needed.</p></li>
+<li><h2>Create the Worker</h2>
+<p>Tap <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Create Worker</b> (Start with Hello World). Name it <span class="k">fretwork-lab</span>, then tap <b>Deploy</b>.</p>
+<p>Then tap <b>Edit code</b>, select all the sample code, delete it, and paste this:</p>
+<button id="copy" type="button">Copy relay code</button>
+<pre id="code">// Fretwork lab relay (Cloudflare Worker).
+// Lets friends use your private fretwork-lab with an invite code. Your GitHub key stays here, never in the app.
+// Settings → Variables and Secrets:
+//   GH_TOKEN  (Secret)  your fine-grained GitHub token for fretwork-lab
+//   INVITES   (Text)    invite codes and songs per day, e.g.  ROCKS:3, MIKE:5
+//   GH_REPO   (Text, optional)  defaults to antisaint65-droid/fretwork-lab
+const CORS = { &quot;Access-Control-Allow-Origin&quot;: &quot;*&quot;, &quot;Access-Control-Allow-Methods&quot;: &quot;GET,POST,OPTIONS&quot;, &quot;Access-Control-Allow-Headers&quot;: &quot;Content-Type,X-Invite,X-Len&quot; };
+const json = (o, s) =&gt; new Response(JSON.stringify(o), { status: s || 200, headers: { ...CORS, &quot;Content-Type&quot;: &quot;application/json&quot; } });
+const repo = env =&gt; env.GH_REPO || &quot;antisaint65-droid/fretwork-lab&quot;;
+const gh = (env, path, init) =&gt; fetch(&quot;https://api.github.com/repos/&quot; + repo(env) + path, { ...(init || {}), headers: { Authorization: &quot;Bearer &quot; + env.GH_TOKEN, &quot;User-Agent&quot;: &quot;fretwork-relay&quot;, &quot;X-GitHub-Api-Version&quot;: &quot;2022-11-28&quot;, Accept: &quot;application/vnd.github+json&quot;, ...((init || {}).headers || {}) } });
+function invites(env) { const m = {}; String(env.INVITES || &quot;&quot;).split(&quot;,&quot;).forEach(p =&gt; { const [c, n] = p.split(&quot;:&quot;).map(x =&gt; (x || &quot;&quot;).trim()); if (c) m[c.toUpperCase()] = Math.max(1, parseInt(n || &quot;3&quot;, 10) || 3); }); return m; }
+async function tag(code) { const h = await crypto.subtle.digest(&quot;SHA-256&quot;, new TextEncoder().encode(&quot;fw:&quot; + code)); return [...new Uint8Array(h)].slice(0, 4).map(b =&gt; b.toString(16).padStart(2, &quot;0&quot;)).join(&quot;&quot;); }
+const day = () =&gt; new Date().toISOString().slice(0, 10).replace(/-/g, &quot;&quot;);
+const b64 = s =&gt; btoa(unescape(encodeURIComponent(s)));
+export default {
+  async fetch(req, env) {
+    if (req.method === &quot;OPTIONS&quot;) return new Response(null, { headers: CORS });
+    const url = new URL(req.url), code = String(req.headers.get(&quot;X-Invite&quot;) || url.searchParams.get(&quot;code&quot;) || &quot;&quot;).trim().toUpperCase();
+    const inv = invites(env);
+    if (!env.GH_TOKEN) return json({ error: &quot;The relay isn&#x27;t set up yet (missing GH_TOKEN).&quot; }, 500);
+    if (!code || !inv[code]) return json({ error: &quot;That invite code isn&#x27;t valid.&quot; }, 403);
+    const t = await tag(code), today = day(), limit = inv[code];
+    const used = async () =&gt; { const r = await gh(env, &quot;/contents/jobs&quot;); if (!r.ok) return 0; const list = await r.json(); return list.filter(f =&gt; f.name.startsWith(&quot;g&quot; + t + &quot;-&quot; + today)).length; };
+    const own = id =&gt; /^g[0-9a-f]{8}-\d{8}-[a-z0-9]+$/.test(id) &amp;&amp; id.startsWith(&quot;g&quot; + t + &quot;-&quot;);
+    if (url.pathname === &quot;/ping&quot;) { const u = await used(); return json({ ok: true, limit, left: Math.max(0, limit - u) }); }
+    if (url.pathname === &quot;/job&quot; &amp;&amp; req.method === &quot;POST&quot;) {
+      const u = await used(); if (u &gt;= limit) return json({ error: &quot;You&#x27;ve made &quot; + limit + &quot; tabs today. Try again tomorrow.&quot; }, 429);
+      const ext = (url.searchParams.get(&quot;ext&quot;) || &quot;webm&quot;).replace(/[^a-z0-9]/gi, &quot;&quot;).slice(0, 5) || &quot;webm&quot;;
+      const len = parseInt(req.headers.get(&quot;X-Len&quot;) || &quot;0&quot;, 10); if (!len || len &gt; 40 * 1024 * 1024) return json({ error: &quot;That recording is too big.&quot; }, 413);
+      const id = &quot;g&quot; + t + &quot;-&quot; + today + &quot;-&quot; + Math.random().toString(36).slice(2, 8);
+      const meta = { title: (url.searchParams.get(&quot;title&quot;) || &quot;My recording&quot;).slice(0, 120), artist: (url.searchParams.get(&quot;artist&quot;) || &quot;&quot;).slice(0, 120), at: Date.now(), guest: true };
+      const tun = (url.searchParams.get(&quot;tuning&quot;) || &quot;&quot;).replace(/[^A-Za-z0-9#\s-]/g, &quot;&quot;).slice(0, 40);
+      if (tun) { meta.tuning = tun; meta.capo = Math.max(0, Math.min(12, parseInt(url.searchParams.get(&quot;capo&quot;) || &quot;0&quot;, 10) || 0)); }
+      let r = await gh(env, &quot;/contents/jobs/&quot; + id + &quot;/job.json&quot;, { method: &quot;PUT&quot;, body: JSON.stringify({ message: &quot;guest job &quot; + id, content: b64(JSON.stringify(meta)) }) });
+      if (!r.ok) return json({ error: &quot;GitHub said &quot; + r.status + &quot; (job).&quot; }, 502);
+      // the app sends the recording already in base64; it is streamed straight through to GitHub (no heavy work here)
+      const pre = new TextEncoder().encode(&#x27;{&quot;message&quot;:&quot;guest input &#x27; + id + &#x27;&quot;,&quot;content&quot;:&quot;&#x27;), post = new TextEncoder().encode(&#x27;&quot;}&#x27;);
+      const { readable, writable } = new FixedLengthStream(pre.length + len + post.length);
+      (async () =&gt; { const w = writable.getWriter(); await w.write(pre); const rd = req.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; await w.write(value); } await w.write(post); await w.close(); })();
+      r = await gh(env, &quot;/contents/jobs/&quot; + id + &quot;/input.&quot; + ext, { method: &quot;PUT&quot;, body: readable, headers: { &quot;Content-Type&quot;: &quot;application/json&quot; } });
+      if (!r.ok) return json({ error: &quot;GitHub said &quot; + r.status + &quot; (recording).&quot; }, 502);
+      return json({ id, left: Math.max(0, limit - u - 1) });
+    }
+    const id = url.searchParams.get(&quot;id&quot;) || &quot;&quot;;
+    if (!own(id)) return json({ error: &quot;Not your job.&quot; }, 403);
+    if (url.pathname === &quot;/status&quot;) {
+      const out = await gh(env, &quot;/contents/jobs/&quot; + id + &quot;/out&quot;);
+      if (out.ok) { const names = (await out.json()).map(f =&gt; f.name); if (names.includes(&quot;meta.json&quot;)) return json({ st: &quot;ready&quot; }); if (names.includes(&quot;error.txt&quot;)) return json({ st: &quot;error&quot; }); }
+      const s = await gh(env, &quot;/contents/jobs/&quot; + id + &quot;/status.json&quot;, { headers: { Accept: &quot;application/vnd.github.raw+json&quot; } });
+      if (s.ok) { try { return json({ st: (await s.json()).stage || &quot;queued&quot; }); } catch (e) {} }
+      return json({ st: &quot;queued&quot; });
+    }
+    if (url.pathname === &quot;/file&quot;) {
+      const name = url.searchParams.get(&quot;name&quot;) || &quot;&quot;; if (!/^(tab\.gp5|meta\.json|guitar\.mp3|backing\.mp3|error\.txt)$/.test(name)) return json({ error: &quot;Unknown file.&quot; }, 400);
+      const r = await gh(env, &quot;/contents/jobs/&quot; + id + &quot;/out/&quot; + name, { headers: { Accept: &quot;application/vnd.github.raw+json&quot; } });
+      if (!r.ok) return json({ error: &quot;Not ready.&quot; }, r.status === 404 ? 404 : 502);
+      return new Response(r.body, { headers: { ...CORS, &quot;Content-Type&quot;: r.headers.get(&quot;Content-Type&quot;) || &quot;application/octet-stream&quot; } });
+    }
+    return json({ error: &quot;Unknown path.&quot; }, 404);
+  }
+};
+</pre>
+<p>Tap <b>Deploy</b> again.</p></li>
+<li><h2>Add your key and invite codes</h2>
+<p>In the Worker, go to <b>Settings</b> → <b>Variables and Secrets</b> → <b>Add</b>.</p>
+<div style="overflow-x:auto"><table>
+<tr><td>GH_TOKEN</td><td>Type <b>Secret</b>. Paste your GitHub token.</td></tr>
+<tr><td>INVITES</td><td>Type <b>Text</b>. Codes and daily tab limits, like <span class="k">ROCKS:3, MIKE:5</span></td></tr>
+</table></div>
+<p class="note">Save and deploy. Give each friend their own code so you can turn one off by deleting it here.</p></li>
+<li><h2>Send me the Worker link</h2>
+<p>At the top of the Worker page you'll see a link ending in <span class="k">.workers.dev</span>. Send me that link only. I'll put it in the app, and friends can then join from Find a tab → Make a tab from a recording.</p>
+<p class="note">Quick test: open that link plus <span class="k">/ping?code=ROCKS</span> (use one of your codes). It should start with <span class="k">{"ok":true</span>. If it says the code isn't valid or GH_TOKEN is missing, recheck step 4.</p></li>
+</ol>
+</main>
+<script>
+document.getElementById('copy').addEventListener('click',async e=>{
+ const b=e.currentTarget,t=document.getElementById('code').textContent;
+ try{await navigator.clipboard.writeText(t);b.textContent='Copied';}
+ catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected. Tap Copy';}
+ setTimeout(()=>b.textContent='Copy relay code',2500);
+});
+</script>
