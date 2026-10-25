@@ -8,9 +8,9 @@ Fretwork is Shaun's guitar-learning app: a web app (PWA) plus an Android APK, fo
 
 Ground rules every chat should keep:
 
-- **Free to Shaun.** No paid services. Each user links their own free Gemini key for AI features.
+- **Free to Shaun.** No paid services. Each user links their own free Gemini key for AI features and their own free YouTube Data API key (100 searches a day) for playing songs in Song Master. Soundslice was considered and declined: its API and embedding are paid-only.
 - **Phone only.** Shaun has no computer. He uses a Galaxy S24 Ultra on Android 16. Every step he takes must be doable on a phone.
-- **Keys never go in a chat.** GitHub tokens, Gemini keys and Cloudflare secrets stay on the phone or in Cloudflare. Never ask him to paste one to Claude.
+- **Keys never go in a chat.** GitHub tokens, Gemini keys, YouTube keys and Cloudflare secrets stay on the phone or in Cloudflare. Never ask him to paste one to Claude.
 - **The lab repo stays private.** Recordings and copyrighted audio never go in the public Fretwork repo.
 - **Premium feel.** The app is designed to feel polished. New features should match it: no clunky workarounds on screen if they can be avoided.
 - **Plain words.** Explain things simply; Shaun is learning as he goes.
@@ -35,7 +35,7 @@ The app is one HTML page assembled from four source parts, then pushed to the Fr
 
 1. **Source parts:** `shell.html` (markup and CSS), `app.part.js` (the app), `theory.part.js` (music theory), `gp.part.js` (Guitar Pro reader). They live in the Fretwork repo under `src/`, with the relay worker in `src/relay/`. The Android project is inside `android.zip`.
 2. **Build:** run `python3 src/build.py` from the repo root. It joins the parts into `index.html`, keeping the current page's head.
-3. **Cache version:** bump `CACHE` in `sw.js` (currently `fretwork-v68`) on every release, or phones may keep the old copy.
+3. **Cache version:** bump `CACHE` in `sw.js` (currently `fretwork-v69`) on every release, or phones may keep the old copy.
 4. **Test it** in a phone-sized browser (Playwright, 390 px wide) with fakes for anything external. The test page needs a charset and viewport meta.
 5. **Push** `index.html`, `sw.js` and the changed `src/` files to `main`. Commit messages end with the Claude co-author and session lines.
 
@@ -76,7 +76,7 @@ The home screen is a swipeable deck of cards: Today, Find a tab, Song Master, Tu
 | Make a tab from YouTube (APK) | Gemini finds the official audio video (checked with YouTube oEmbed). It plays in a Chrome custom tab while `RecService` records only the playback sound (MediaProjection + AudioPlaybackCapture; Android shows a "Share screen" prompt every time). It rewinds if the video started muted, trims to the song, sends to the lab, and resumes Spotify |
 | Ultimate Guitar | Opens inside the app (`BrowseActivity`). "Send to Fretwork" reads the tab on the page; it's imported, saved for the lab, and lines up an existing lab tab via a redo. Fretwork never pulls UG content on its own |
 | Lab jobs | "Tabs being made" on the Find card: Check, Get, and "Wrong tuning? Change it" (redo in another tuning) |
-| Spotify | The phone's media session gives what's playing (needs notification access). Album art opens Spotify; Song Master has a Spotify bar and can follow Spotify's playback |
+| YouTube in Song Master | Search bar (YouTube Data API: search.list + videos.list, embeddable only, "Artist - Topic" official audio ranked first). The video plays in YouTube's own embedded player as a stage screen: inside the highway box in portrait, top-left in full-screen landscape, always uncovered and at least 200 x 200 (YouTube rules). The tab follows the player's exact time (interpolated between its updates); the video is saved per tab (`t.yt`). Spotify was removed in v69 (code paths switched off, Listening now card hidden) |
 | Song Master | Rocksmith-style 3D highway (angled camera on smooth springs, narrow lane, metal fret posts that glow around the next note, tilting glass gems, haze that builds with song progress and moves at its tempo) and tab view, play-along scoring, lab playback (full, guitar only, without guitar), chord names, techniques, TV mode (Smart View with delay compensation) |
 | AI teacher | Each user's own Gemini key (keys start with `AQ.` or `AIza`). Features with daily limits: tips, ask, weekly check-in, song facts, hand check, listen, photo of a tab, lab check, chord chart, find on YouTube, and Sync with Gemini (15 s mic clip while following Spotify; Gemini places it by lyrics, then riff and section; the chroma matcher fine-tunes within 2.5 s). Optional Kokoro voice |
 | Learning | 40 lessons in modules (Music Theory first), Jam Mode, lefty mode, a first-run tour |
@@ -88,7 +88,9 @@ The home screen is a swipeable deck of cards: Today, Find a tab, Song Master, Tu
 
 - **Downloading from Songsterr, Ultimate Guitar or MuseScore automatically.** Their terms forbid it. Ultimate Guitar is offered only as "you browse, you tap Send."
 - **Downloading YouTube audio**, in the app or in the lab. Against YouTube's terms. Recording playback while the user watches is the accepted path.
-- **A YouTube player inside the app.** YouTube's embed terms forbid recording its audio, so the video opens in a Chrome custom tab instead.
+- **Recording from a YouTube player inside the app.** YouTube's embed terms forbid recording its audio, so lab recordings still open the video in a Chrome custom tab. Playing a video inside the app for play-along is fine (official embedded player, never covered or hidden).
+- **Hiding the YouTube player behind the highway.** Not allowed: nothing may cover the player and it must stay at least 200 x 200.
+- **Soundslice.** API and embedding are paid-only, and its YouTube syncing is manual.
 - **Paid AI (Claude, GPT) inside the app.** Not free. Gemini with each user's own key is the choice.
 - **RoFormer or MDX vocal removal.** Too slow on the free lab machine.
 

@@ -657,31 +657,31 @@ function ytFind(s){const k=songKey(s.title,s.artist);if(YTC[k])return YTC[k];
     if(hit){S.ytc=S.ytc||{};S.ytc[k]=hit;const ks=Object.keys(S.ytc);if(ks.length>200)delete S.ytc[ks[0]];save();}else delete YTC[k];return hit;})();
   return YTC[k];}
 const ytUrl=(hit,s)=>hit?"https://m.youtube.com/watch?v="+hit.id:"https://m.youtube.com/results?search_query="+encodeURIComponent((npMainArtist(s.artist)+" "+npClean(s.title)).trim()+" official audio");
-const YT={on:false,s:null,url:"",poll:0,handling:false,seen:false};
-async function ytMake(s){if(YT.on){ytBar();return;}if(!labOk()){openLabSetup();return;}
+const YTR={on:false,s:null,url:"",poll:0,handling:false,seen:false};
+async function ytMake(s){if(YTR.on){ytBar();return;}if(!labOk()){openLabSetup();return;}
   toast("Getting the song ready…",1800);const hit=await Promise.race([ytFind(s).catch(()=>null),sleep(6000).then(()=>null)]);
   const L=S.npLast,sp=x=>x&&/spotify/i.test(x.app||"");const resume=sp(NP.cur)||(sp(L)&&Date.now()-(L.at||0)<12*3600e3);
-  YT.url=ytUrl(hit,s);let r="bad";try{r=NATIVE.ytRecord(JSON.stringify({url:YT.url,dur:Math.round((s.dur||0)*1000),title:s.title,resume}));}catch(e){}
+  YTR.url=ytUrl(hit,s);let r="bad";try{r=NATIVE.ytRecord(JSON.stringify({url:YTR.url,dur:Math.round((s.dur||0)*1000),title:s.title,resume}));}catch(e){}
   if(r){toast(r==="old"?"Recording from YouTube needs Android 10 or newer. Use Other ways to add a tab instead.":r==="busy"?"Already recording a song.":"Couldn't start the recording.",4500);return;}
-  YT.on=true;YT.s=s;YT.seen=false;S.ytPending={s,url:YT.url,at:Date.now()};save();ytBar();
-  if(!hit)setTimeout(()=>{if(YT.on)toast("Tap the studio version of the song in YouTube. Fretwork records once it plays.",5000);},1500);}
+  YTR.on=true;YTR.s=s;YTR.seen=false;S.ytPending={s,url:YTR.url,at:Date.now()};save();ytBar();
+  if(!hit)setTimeout(()=>{if(YTR.on)toast("Tap the studio version of the song in YouTube. Fretwork records once it plays.",5000);},1500);}
 function ytBar(){let b=$("ytBar");if(!b){b=document.createElement("div");b.id="ytBar";b.className="ytbar";b.setAttribute("role","status");
     b.innerHTML='<div class="ytart"></div><div class="ytmid"><b class="ytt"></b><span class="yts"></span><div class="ytlvl"><i></i></div></div><div class="ytbtns"><button class="btn small" id="ytStop">Stop &amp; send</button><button class="chip" id="ytOpen">Show video</button><button class="chip" id="ytCancel">Cancel</button></div>';
     document.body.appendChild(b);$("ytStop").addEventListener("click",()=>{try{NATIVE.recStop(false);}catch(e){}b.querySelector(".yts").textContent="Saving…";});
-    $("ytCancel").addEventListener("click",()=>{try{NATIVE.recStop(true);}catch(e){}YT.on=false;S.ytPending=null;save();ytBarHide();toast("Recording cancelled",1800);});
-    $("ytOpen").addEventListener("click",()=>{try{NATIVE.openPanelUrl(YT.url||(S.ytPending&&S.ytPending.url)||"");}catch(e){}});}
-  const s=YT.s||{};b.hidden=false;document.body.classList.add("ytrec");b.querySelector(".ytt").textContent="Recording “"+(s.title||"the song")+"”";b.querySelector(".ytart").innerHTML=s.img||s.thumb?'<img alt="" src="'+esc(s.thumb||s.img)+'">':"";
-  clearInterval(YT.poll);YT.poll=setInterval(ytTick,500);ytTick();}
-function ytBarHide(){clearInterval(YT.poll);YT.poll=0;document.body.classList.remove("ytrec");const b=$("ytBar");if(b)b.hidden=true;}
-function ytTick(){const b=$("ytBar");if(!b||!YT.on)return;let st={};try{st=JSON.parse(NATIVE.recStatus()||"{}");}catch(e){}const s=YT.s||{};
-  if(st.state==="rec"||st.state==="save")YT.seen=true;
-  const tot=s.dur?" / "+fmtDur(s.dur):"";const txt=st.state==="save"?"Saving the song…":st.state==="rec"?(st.note==="muted"?"No sound: the video is muted. Tap Show video, then its speaker icon · ":st.note==="song"?"Recording the song · ":st.note==="sound"?"Hearing sound · ":"Waiting for the video to play · ")+fmtDur((st.ms||0)/1000)+tot:YT.seen?"Finishing…":"Tap Share screen (or Start now) to begin";
+    $("ytCancel").addEventListener("click",()=>{try{NATIVE.recStop(true);}catch(e){}YTR.on=false;S.ytPending=null;save();ytBarHide();toast("Recording cancelled",1800);});
+    $("ytOpen").addEventListener("click",()=>{try{NATIVE.openPanelUrl(YTR.url||(S.ytPending&&S.ytPending.url)||"");}catch(e){}});}
+  const s=YTR.s||{};b.hidden=false;document.body.classList.add("ytrec");b.querySelector(".ytt").textContent="Recording “"+(s.title||"the song")+"”";b.querySelector(".ytart").innerHTML=s.img||s.thumb?'<img alt="" src="'+esc(s.thumb||s.img)+'">':"";
+  clearInterval(YTR.poll);YTR.poll=setInterval(ytTick,500);ytTick();}
+function ytBarHide(){clearInterval(YTR.poll);YTR.poll=0;document.body.classList.remove("ytrec");const b=$("ytBar");if(b)b.hidden=true;}
+function ytTick(){const b=$("ytBar");if(!b||!YTR.on)return;let st={};try{st=JSON.parse(NATIVE.recStatus()||"{}");}catch(e){}const s=YTR.s||{};
+  if(st.state==="rec"||st.state==="save")YTR.seen=true;
+  const tot=s.dur?" / "+fmtDur(s.dur):"";const txt=st.state==="save"?"Saving the song…":st.state==="rec"?(st.note==="muted"?"No sound: the video is muted. Tap Show video, then its speaker icon · ":st.note==="song"?"Recording the song · ":st.note==="sound"?"Hearing sound · ":"Waiting for the video to play · ")+fmtDur((st.ms||0)/1000)+tot:YTR.seen?"Finishing…":"Tap Share screen (or Start now) to begin";
   b.querySelector(".yts").textContent=txt;b.querySelector(".ytlvl i").style.width=Math.min(100,Math.round(Math.sqrt(st.level||0)*260))+"%";
   $("ytStop").hidden=st.state!=="rec";$("ytOpen").hidden=st.state!=="rec"||document.visibilityState!=="visible";
-  if(YT.seen&&st.state==="idle"&&!YT.handling)setTimeout(()=>window.fretworkRecDone(),300);}
-window.fretworkRecDone=async()=>{if(!NATIVE||YT.handling)return;let r=null;try{r=JSON.parse(NATIVE.recResult()||"null");}catch(e){}
-  const P=S.ytPending;const s=YT.s||(P&&P.s)||null;if(!r){let st={};try{st=JSON.parse(NATIVE.recStatus()||"{}");}catch(e){}if(st.state==="idle"&&YT.seen){YT.on=false;ytBarHide();}return;}
-  YT.handling=true;YT.on=false;ytBarHide();
+  if(YTR.seen&&st.state==="idle"&&!YTR.handling)setTimeout(()=>window.fretworkRecDone(),300);}
+window.fretworkRecDone=async()=>{if(!NATIVE||YTR.handling)return;let r=null;try{r=JSON.parse(NATIVE.recResult()||"null");}catch(e){}
+  const P=S.ytPending;const s=YTR.s||(P&&P.s)||null;if(!r){let st={};try{st=JSON.parse(NATIVE.recStatus()||"{}");}catch(e){}if(st.state==="idle"&&YTR.seen){YTR.on=false;ytBarHide();}return;}
+  YTR.handling=true;YTR.on=false;ytBarHide();
   try{try{NATIVE.recClear();}catch(e){}S.ytPending=null;save();
     if(!r.ok){let tr="";try{tr=NATIVE.recTrace?NATIVE.recTrace():"";}catch(e){}labReport("recording","error: "+r.err+"\n"+navigator.userAgent+"\n"+tr);const m={denied:"Android needs your OK to record. Tap Full tab again and choose Share screen.",mic:"Android counts recording the phone's own sound as using the mic, so Fretwork needs that permission. Tap Full tab again and allow it.",silent:"Fretwork couldn't hear YouTube. If the video opened in the YouTube app instead of the panel, try again. Or use Other ways to add a tab."}[r.err]||r.err||"The recording didn't work.";toast(m,7000);return;}
     const res=await fetch("/__rec/latest.m4a?t="+(r.at||Date.now()),{cache:"no-store"});if(!res.ok)throw new Error("the recording wasn't saved");const blob=await res.blob();if(blob.size<20000)throw new Error("the recording came out empty");
@@ -690,7 +690,7 @@ window.fretworkRecDone=async()=>{if(!NATIVE||YT.handling)return;let r=null;try{r
     if(s&&s.dur&&r.ms&&Math.abs(r.ms/1000-s.dur)>Math.max(20,s.dur*.15))toast("Heads up: the recording is "+fmtDur(r.ms/1000)+" but the song is "+fmtDur(s.dur)+". It may be a different version.",5000);
     await labSend();}
   catch(e){toast("Couldn't send the recording: "+(e.message||e),5000);}
-  finally{YT.handling=false;}};
+  finally{YTR.handling=false;}};
 /* crash and recording reports go to the private lab repo, so they can be read and fixed */
 async function labReport(kind,text){if(!text)return false;try{if(labOwn()){const ts=new Date().toISOString().replace(/[:.]/g,"-");await gh("/contents/reports/"+ts+"-"+kind+".txt",{method:"PUT",body:{message:kind+" report",content:b64txt(text)}});return true;}}catch(e){}return false;}
 function crashSheet(text,sent){let d=$("crashBox");if(!d){d=document.createElement("div");d.id="crashBox";d.className="crashbox";document.body.appendChild(d);}
@@ -808,7 +808,7 @@ function guideVol(){return Math.max(0,Math.min(1,+$("tpVol").value/100));}
 function fmtT(beats){const s=Math.max(0,beats*60/(TP.bpm*TP.speed));return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");}
 function openSong(id){selectTab(id);openScreen("s-song");const t=S.tabs.find(x=>x.id===id);if(t&&t.lab)labAttach(t);}
 const GPCPB=7;
-function selectTab(id){if(typeof REC!=="undefined"&&REC.on)recStop();if(typeof labDetach==="function")labDetach();tpStop();TP.secA=TP.secB=null;if($("tpSecChip"))$("tpSecChip").hidden=true;const t=allTabs().find(x=>x.id===id)||BUILTIN[0];TP.tab=t;
+function selectTab(id){if(typeof REC!=="undefined"&&REC.on)recStop();if(typeof labDetach==="function")labDetach();tpStop();setTimeout(()=>{if(typeof ytShow==="function"&&!$("s-song").hidden)ytShow(TP.tab);},60);TP.secA=TP.secB=null;if($("tpSecChip"))$("tpSecChip").hidden=true;const t=allTabs().find(x=>x.id===id)||BUILTIN[0];TP.tab=t;
   if(t.kind==="gp"){const tr=t.gp.tracks[t.ti||0]||t.gp.tracks[0];
     const events=tr.ev.map((a,ei)=>{const fxr=tr.fx&&tr.fx[ei];const notes=[];for(let k=2;k<a.length;k+=2)notes.push({s:a[k],fret:a[k+1],row:5-a[k],m:0,fx:fxr?fxr[a[k]]||null:null});notes.sort((x,y)=>x.row-y.row);return {beat:a[0],dur:a[1],t:a[0]*GPCPB,notes};});
     TP.parsed={events,length:Math.ceil(tr.total*GPCPB)+6,blocks:1,labels:null,segs:tr.bars.map((b,i)=>({a:b*GPCPB,b:(i+1<tr.bars.length?tr.bars[i+1]:tr.total)*GPCPB}))};
@@ -901,7 +901,7 @@ $("tpNextBar").addEventListener("click",()=>{const bl=barStarts(),b=curBeat();co
 $("tpBack").addEventListener("click",()=>{if(TP.mode==="wait"){TP.wi=0;tpWaitShow(-1);return;}tpRestartAt(0);});
 $("tpFwd").addEventListener("click",()=>{const list=S.tabs.length?S.tabs:allTabs();const i=list.findIndex(t=>TP.tab&&t.id===TP.tab.id);const nx=list[(i+1)%list.length];selectTab(nx.id);});
 $("tpLoop").addEventListener("click",()=>{TP.loop=!TP.loop;$("tpLoop").classList.toggle("on",TP.loop);toast(TP.loop?"Loop on":"Loop off",1500);});
-$("tpSpeed").addEventListener("click",()=>{if(REC.on&&REC.audio){const i=(SPEEDS.indexOf(REC.rate||1)+1)%SPEEDS.length;REC.rate=SPEEDS[i];REC.audio.playbackRate=REC.rate;REC.audio.preservesPitch=true;$("tpSpeed").textContent=REC.rate+"x";$("hwSpeed").textContent=REC.rate+"x";return;}if(REC.on){toast("Speed stays at 1x while following Spotify.",2500);return;}const i=(SPEEDS.indexOf(TP.speed)+1)%SPEEDS.length;const b=curBeat();TP.speed=SPEEDS[i];$("tpSpeed").textContent=TP.speed+"x";if(TP.playing)TP.t0=ctx.currentTime-b*spb();$("tpTimeB").textContent=fmtT(TP.rh.total);});
+$("tpSpeed").addEventListener("click",()=>{if(REC.on&&REC.audio){const i=(SPEEDS.indexOf(REC.rate||1)+1)%SPEEDS.length;REC.rate=SPEEDS[i];REC.audio.playbackRate=REC.rate;REC.audio.preservesPitch=true;$("tpSpeed").textContent=REC.rate+"x";$("hwSpeed").textContent=REC.rate+"x";return;}if(REC.on&&ytReady()){const i=(SPEEDS.indexOf(REC.rate||1)+1)%SPEEDS.length;REC.rate=SPEEDS[i];try{YT2.player.setPlaybackRate(REC.rate);}catch(e){}$("tpSpeed").textContent=REC.rate+"x";$("hwSpeed").textContent=REC.rate+"x";return;}const i=(SPEEDS.indexOf(TP.speed)+1)%SPEEDS.length;const b=curBeat();TP.speed=SPEEDS[i];$("tpSpeed").textContent=TP.speed+"x";if(TP.playing)TP.t0=ctx.currentTime-b*spb();$("tpTimeB").textContent=fmtT(TP.rh.total);});
 $("tpGuideChip").addEventListener("click",()=>{TP.guide=!TP.guide;$("tpGuideChip").setAttribute("aria-pressed",TP.guide?"true":"false");});
 $("tpSeek").addEventListener("input",e=>{const b=+e.target.value;if(TP.playing)tpRestartAt(b);else{TP.pos=b;}});
 $("tpMicBtn").addEventListener("click",()=>Mic.on?micStop():micStart());
@@ -1284,14 +1284,16 @@ function hwDraw(){if(!TP.parsed)return;hwLayout();hwGeo();if(!HW.prep||HW.prep.s
   if(TP.mode==="wait"&&ev[TP.wi]){ev[TP.wi].notes.forEach(n=>{const p=P3(n.fret?n.fret-.5:(aL+aH)/2,strY(n.s),0);const pu=.5+.5*Math.sin(now/170);g.strokeStyle=rgba(n.s,.5+.5*pu);g.lineWidth=2.5;g.beginPath();g.arc(p[0],p[1],p[2]*.22+pu*6,0,6.283);g.stroke();});}
   g.restore();
   /* song map across the top: one block per section */
-  const P=HW.prep,bwid=land?w*.4:w-28,pad=(w-bwid)/2,bw=bwid,by=land?12:8,bh=land?15:13,tot=P.tot;
+  let stR=0,stB=0;{const st=$("ytStage");if(HW.full&&st&&!st.hidden){const a=st.getBoundingClientRect(),c=$("hwCv").getBoundingClientRect();stR=a.right-c.left;stB=a.bottom-c.top;}}
+  let bwid=land?w*.4:w-28,pad=(w-bwid)/2;if(land&&stR&&pad<stR+16){pad=stR+16;bwid=Math.max(120,Math.min(w*.4,w-pad-70));}
+  const P=HW.prep,bw=bwid,by=(!land&&stB?stB+8:land?12:8),bh=land?15:13,tot=P.tot;
   P.ph.forEach((p,j)=>{const x0=pad+bw*p.a/tot,x1=pad+bw*p.b/tot,ww=Math.max(1,x1-x0-3);const dens=Math.min(1,(p.n/Math.max(.5,p.b-p.a))/P.mx);const cur=vb>=p.a&&vb<p.b,done=vb>=p.b;
     g.fillStyle=done?"rgba(205,60,255,.95)":cur?"rgba(120,40,170,.85)":"rgba(90,30,130,"+(.35+.35*dens)+")";g.fillRect(x0,by,ww,bh);
     if(cur){const fr=(vb-p.a)/(p.b-p.a);g.fillStyle="rgba(235,110,255,.95)";g.fillRect(x0,by,ww*fr,bh);g.strokeStyle="#FFB0FF";g.lineWidth=1.5;g.strokeRect(x0-.5,by-.5,ww+1,bh+1);}
     g.fillStyle="rgba(255,255,255,.08)";g.fillRect(x0,by,ww,2);});
   g.fillStyle="rgba(255,255,255,.12)";g.fillRect(pad,by+bh+4,bw,2);g.fillStyle="#FF9A1F";g.fillRect(pad,by+bh+4,bw*Math.max(0,Math.min(1,vb/tot)),2);
   /* lyrics and song info, top left */
-  {const hasL=TP.lyr&&TP.lyr.length;const lx=land?16:14,ly=land?(hasL?32:26):(hasL?P3(H3.cam.mid,-.42,0)[1]+(HW.full?34:26):by+bh+22),mw=land?w*.27:w-28;let yy=hwLyrics(g,vb,lx,ly,mw,land);const m=artMeta();
+  {const hasL=TP.lyr&&TP.lyr.length;const lx=land?(stR?stR+16:16):14,ly=land?(hasL?32:26):(hasL?P3(H3.cam.mid,-.42,0)[1]+(HW.full?34:26):by+bh+22),mw=land?w*.27:w-28;let yy=hwLyrics(g,vb,lx,ly,mw,land);const m=artMeta();
     if(land||!hasL){g.textAlign="left";g.font="700 "+(land?12:11)+"px "+FN;g.fillStyle="rgba(255,255,255,.62)";let s=[m.title,m.artist].filter(Boolean).join(" · ");while(s.length>2&&g.measureText(s).width>mw)s=s.slice(0,-2)+"…";g.fillText(s,lx,yy+(TP.lyr&&TP.lyr.length?2:0));}}
   /* section banner */
   const pi=P.ph.findIndex(p=>vb>=p.a&&vb<p.b);if(pi!==HW.secIdx){if(HW.secIdx!==-1&&(TP.playing||TP.mode==="wait")&&P.ph[pi]&&P.ph[pi].name)HW.banner={t:now,name:P.ph[pi].name};HW.secIdx=pi;}
@@ -1866,19 +1868,16 @@ function renderLearn(){const box=$("learnBox");if(!box)return;box.innerHTML="";c
 function tuneHeadsUp(){if(!TP.tab)return;if(!T.sameTuning(TP.tun,OPEN)||TP.capo){toast("Heads up: this tab is in "+T.tuningName(TP.tun)+(TP.capo?" with a capo on fret "+TP.capo:"")+". Tap “Tune my guitar” first.",5000);}}
 /* ---------- play along with the real recording ---------- */
 const REC={on:false,pos0:0,t0:0,playing:false,dur:0,key:"",src:"",lastB:0,poll:0,guideWas:true,align:false};
-function recAvailable(){return !!REC.audio||!!(window.FretworkNative&&window.FretworkNative.transport)||!!(S.sp&&S.sp.refresh);}
+function recAvailable(){return !!REC.audio||ytReady();}
 async function recPoll(){if(REC.audio){const a=REC.audio;recSet(a.currentTime*1000,!a.paused&&!a.ended);REC.dur=a.duration||0;REC.key="";REC.src="the recording";return true;}
-  if(window.FretworkNative&&window.FretworkNative.nowPlaying){let r="";try{r=window.FretworkNative.nowPlaying();}catch(e){}if(!r||r==="perm"){REC.src="";return false;}let o;try{o=JSON.parse(r);}catch(e){return false;}
-    recSet(o.pos||0,!!o.playing);REC.dur=(o.dur||0)/1000;REC.key=songKey(o.title,o.artist);REC.title=o.title||"";REC.artist=o.artist||"";REC.src=/spotify/i.test(o.app||"")?"Spotify":"your music app";return true;}
-  if(S.sp&&S.sp.refresh){const t0=performance.now();const j=await spGet("/me/player/currently-playing");if(j.err||!j.item)return false;const lat=(performance.now()-t0)/2;recSet((j.progress_ms||0)+(j.is_playing?lat:0),!!j.is_playing);REC.dur=(j.item.duration_ms||0)/1000;REC.key=songKey(j.item.name,(j.item.artists||[]).map(a=>a.name).join(", "));REC.title=j.item.name||"";REC.artist=(j.item.artists||[]).map(a=>a.name).join(", ");REC.src="Spotify";return true;}
+  if(ytReady()){ytSample();return true;}
   return false;}
-function recSet(posMs,playing){const now=performance.now();const est=REC.pos0+(REC.playing?(now-REC.t0):0);const d=posMs-est;
+function recSet(posMs,playing){const now=performance.now();const est=REC.pos0+(REC.playing?(now-REC.t0)*(REC.rate||1):0);const d=posMs-est;
   if(REC.seekT&&now-REC.seekT<2000&&Math.abs(d)>1500){REC.playing=playing;return;}
   if(REC.playing&&playing&&Math.abs(d)<150){REC.pos0=est+d*.25;}else REC.pos0=posMs;REC.t0=now;REC.playing=playing;}
-const recPos=()=>REC.audio?REC.audio.currentTime:(REC.pos0+(REC.playing?performance.now()-REC.t0:0))/1000;
+const recPos=()=>REC.audio?REC.audio.currentTime:(REC.pos0+(REC.playing?(performance.now()-REC.t0)*(REC.rate||1):0))/1000;
 async function recCmd(a,ms){if(REC.audio){const el=REC.audio;if(a==="seek")el.currentTime=Math.max(0,ms/1000);else if(a==="play")el.play().catch(()=>{});else if(a==="pause")el.pause();setTimeout(recPoll,50);return;}
-  if(window.FretworkNative&&window.FretworkNative.transport){try{window.FretworkNative.transport(a,ms||0);}catch(e){}}
-  else if(S.sp&&S.sp.refresh){const t=await spToken();if(!t)return;const path=a==="seek"?"/me/player/seek?position_ms="+Math.round(ms):"/me/player/"+a;try{const r=await fetch("https://api.spotify.com/v1"+path,{method:"PUT",headers:{Authorization:"Bearer "+t}});if(r.status===403)toast("Spotify needs Premium to control playback from Fretwork.",4000);}catch(e){}}
+  const P=ytReady()?YT2.player:null;if(P){try{if(a==="seek")P.seekTo(Math.max(0,ms/1000),true);else if(a==="play")P.playVideo();else if(a==="pause")P.pauseVideo();}catch(e){}}
   if(a==="seek"){REC.pos0=ms;REC.t0=performance.now();REC.seekT=performance.now();}else{REC.pos0=recPos()*1000;REC.t0=performance.now();REC.playing=a==="play";}setTimeout(recPoll,350);}
 function recOffset(){return TP.tab&&Number.isFinite(TP.tab.syncOff)?TP.tab.syncOff:0;}
 function recSaveOffset(v){if(!TP.tab)return;TP.tab.syncOff=Math.round(v*100)/100;if(S.tabs.includes(TP.tab))save();recUI();}
@@ -1919,7 +1918,7 @@ function recSearch(frames,lo,hi,map){let best=-1,bd=0;const sc=[];for(let d=lo;d
   const mean=sc.reduce((a,b)=>a+b,0)/Math.max(1,sc.length);return {best,d:bd,mean,n:sc.length};}
 const chromaFrame=fr=>{const ch=fr.chroma();let n=0;for(let i=0;i<12;i++)n+=ch[i]*ch[i];n=Math.sqrt(n)||1;return {t:recPos(),c:Array.from(ch,x=>x/n)};};
 /* listen through the mic and slide the tab until it matches the recording */
-async function recAutoAlign(){if(REC.align)return;if(!REC.playing){toast("Play the song in Spotify (out loud, not headphones), then tap Auto-align.",4000);return;}if(!(await needMic()))return;
+async function recAutoAlign(){if(REC.align)return;if(!REC.playing){toast("Play the video out loud (not on headphones), then tap Auto-align.",4000);return;}if(!(await needMic()))return;
   REC.align=true;const btn=$("tpRecAuto");const frames=[];const sub=fr=>{if(fr.rms<GATE*1.2)return;frames.push(chromaFrame(fr));};
   Mic.subs.add(sub);for(let k=10;k>0;k--){btn.textContent="Listening… "+k;await sleep(1000);}Mic.subs.delete(sub);btn.textContent="Matching…";await sleep(30);REC.align=false;
   if(frames.length<20){btn.textContent="Auto-align";toast("Couldn't hear the song. Turn the volume up, or tap when the guitar comes in.",4500);return;}
@@ -1941,12 +1940,12 @@ function recFollowStop(){RF.on=false;clearInterval(RF.timer);if(RF.sub)Mic.subs.
 function recFollowStep(){if(!REC.on||!REC.playing||!recSynced()){RF.frames=[];return;}const now=recPos();RF.frames=RF.frames.filter(f=>f.t>now-8&&f.t<=now+.5);if(RF.frames.length<40)return;
   const r=recSearch(RF.frames,-1,1,recToBeat);const here=recScore(RF.frames,0,recToBeat);if(here==null||r.n<10)return;
   if(r.best-r.mean<.06||r.best-here<.03||Math.abs(r.d)<.07)return;const tm=(RF.frames[0].t+RF.frames[RF.frames.length-1].t)/2;recAddPt(tm,recToBeat(tm-r.d*.7));RF.frames=[];}
-async function recToggle(){if(REC.on){recStop();return;}if(!recAvailable()){toast(window.FretworkNative?"Allow Fretwork to see what's playing first (Listening now page).":"Connect Spotify first on the Listening now page.",4500);return;}
-  const ok=await recPoll();if(!ok){toast("Start the song in Spotify, then try again.",3500);return;}tpStop();ac();REC.on=true;REC.guideWas=TP.guide;TP.guide=false;TP.speed=1;$("tpSpeed").textContent="1x";
+async function recToggle(){if(REC.on){recStop();return;}if(!recAvailable()){toast("Pick the song's YouTube video above first.",3500);return;}
+  const ok=await recPoll();if(!ok){toast("Start the video, then try again.",3500);return;}tpStop();ac();REC.on=true;REC.guideWas=TP.guide;TP.guide=false;TP.speed=1;$("tpSpeed").textContent="1x";
   $("tpGuideChip").setAttribute("aria-pressed","false");clearInterval(REC.poll);REC.poll=setInterval(recPoll,REC.audio?100:window.FretworkNative?300:2000);REC.lastB=-1;TP.done=0;TP.hits=0;HW.streak=0;
   const reset=recSanity();
-  if(!reset&&TP.tab&&REC.key&&TP.tab.syncKey&&TP.tab.syncKey!==REC.key&&!recMatchesTab())toast("Spotify is playing a different song than this tab.",3500);
-  else if(!REC.audio&&recAutoMap())toast("Lined up with Spotify. If it's off, double-tap the highway when you hear a note hit the line.",4500);
+  if(!reset&&TP.tab&&REC.key&&TP.tab.syncKey&&TP.tab.syncKey!==REC.key&&!recMatchesTab())toast("That video looks like a different song than this tab.",3500);
+  else if(!REC.audio&&recAutoMap())toast("Lined up with the video. If it's off, tap the gold sparkle, or double-tap the highway when you hear a note hit the line.",4500);
   if(S.keepSync&&!RF.on&&!REC.audio)recFollowToggle();recUI();}
 /* where the tab should be from the song's length alone: start with the track, stretched to end with it when the lengths are close */
 function recLenMap(){const s=spb(),tot=TP.rh.total,dur=REC.dur||0,tabDur=tot*s;if(dur>20&&tabDur>20){const r=dur/tabDur;if(r>.86&&r<1.16)return[[0,0],[tabDur*r,tot]];}return[[0,0]];}
@@ -1963,13 +1962,13 @@ function recAutoMap(){const t=TP.tab;if(!t||recSynced()||!TP.parsed||!TP.parsed.
   if(dur>20&&tabDur>20){const r=dur/tabDur;P=r>.86&&r<1.16?[[0,0],[Math.min(dur,tabDur*r),endB]]:[[0,0]];}else P=[[0,0]];
   recSavePts(P);t.syncAuto=1;if(REC.key)t.syncKey=REC.key;save();return true;}
 function recStop(){REC.on=false;if(RF.on&&!S.keepSync)recFollowStop();if(REC.audio)REC.audio.pause();clearInterval(REC.poll);TP.guide=REC.guideWas;$("tpGuideChip").setAttribute("aria-pressed",TP.guide?"true":"false");if(TP.playing){TP.playing=false;TP.mode=null;Mic.subs.delete(tpMicTimed);}TP.pos=Math.max(0,TP.pos);setPlayIcons();recUI();}
-function recFrame(){const s=spb();const c=ac();const b=recToBeat(recPos());
+function recFrame(){if(!REC.audio&&ytReady())ytSample();const s=spb();const c=ac();const b=recToBeat(recPos());
   if(REC.playing&&!TP.playing){TP.playing=true;TP.mode="play";TP.done=Math.max(0,idxAt(b-1e-6)+1);TP.hits=0;Mic.subs.add(tpMicTimed);setPlayIcons();}
   else if(!REC.playing&&TP.playing){TP.playing=false;TP.mode=null;Mic.subs.delete(tpMicTimed);setPlayIcons();}
   if(b<REC.lastB-.75){TP.done=Math.max(0,idxAt(b-1e-6)+1);TP.parsed.events.forEach((e,i)=>{if(i>=TP.done){e.hit=false;e.miss=false;}});}REC.lastB=b;
   TP.t0=c.currentTime-b*s;TP.pos=Math.max(0,Math.min(TP.rh.total,b));
   if(TP.playing&&TP.secB!=null&&b>=TP.secB)recCmd("seek",Math.max(0,(beatToRec(TP.secA)-1.5)*1000));
-  const st=$("tpRecStat");if(st)st.textContent="Tab "+fmtDur(TP.rh.total*s)+" · track "+(REC.dur?fmtDur(REC.dur):"?")+" · tab at "+fmtDur(Math.max(0,b)*s)+" · "+(REC.playing?"Following ":"Paused in ")+(REC.src||"Spotify")+" · "+fmtDur(recPos())+(TP.tab&&TP.tab.syncAuto?" · lined up by song length":recPts().length>1?" · "+recPts().length+" sync points":recSynced()?" · synced":" · not synced yet")+(RF.on?" · keeping in sync":"");}
+  const st=$("tpRecStat");if(st)st.textContent="Tab "+fmtDur(TP.rh.total*s)+" · track "+(REC.dur?fmtDur(REC.dur):"?")+" · tab at "+fmtDur(Math.max(0,b)*s)+" · "+(REC.playing?"Following ":"Paused in ")+(REC.src||"the video")+" · "+fmtDur(recPos())+(TP.tab&&TP.tab.syncAuto?" · lined up by song length":recPts().length>1?" · "+recPts().length+" sync points":recSynced()?" · synced":" · not synced yet")+(RF.on?" · keeping in sync":"");}
 function recUI(){const on=REC.on;if(!on&&RF.on)recFollowStop();if($("tpRecFollow"))$("tpRecFollow").setAttribute("aria-pressed",RF.on?"true":"false");["hwRecE","hwRecL"].forEach(id=>{if($(id))$(id).hidden=!on;});$("tpRecChip").setAttribute("aria-pressed",on?"true":"false");$("tpRecRow").hidden=!on;$("hwRec").setAttribute("aria-pressed",on?"true":"false");}
 /* section loop: the part you're in */
 function loopSection(){if(TP.secB!=null){TP.secA=TP.secB=null;$("tpSecChip").hidden=true;toast("Loop off",1200);return;}const P=HW.prep;const b=TP.pos;let a=0,z=TP.rh.total,label="This section";
@@ -2137,7 +2136,7 @@ $("labConnect").addEventListener("click",labConnect);$("labRecBtn").addEventList
 $("labSend").addEventListener("click",labSend);$("labForget").addEventListener("click",()=>{S.lab=null;S.labInvite=null;save();labUI();});$("labJoin").addEventListener("click",labJoin);$("ugBtn").addEventListener("click",()=>{const x=FWS.sel;TABIN.want=x||null;ugOpen(x?(npMainArtist(x.artist)+" "+npClean(x.title)).trim():$("fwQ").value.trim()||"");});$("labGoSetup").addEventListener("click",openLabSetup);
 document.querySelectorAll("#tpLabRow [data-lm]").forEach(b=>b.addEventListener("click",()=>labMode(b.dataset.lm)));
 setTimeout(()=>{if(NATIVE&&NATIVE.recResult){let pend="",st={};try{pend=NATIVE.recResult();st=JSON.parse(NATIVE.recStatus()||"{}");}catch(e){}
-    if(pend){YT.s=S.ytPending&&S.ytPending.s;window.fretworkRecDone();}else if(st.state&&st.state!=="idle"&&S.ytPending){YT.on=true;YT.seen=true;YT.s=S.ytPending.s;YT.url=S.ytPending.url;ytBar();}else if(S.ytPending){S.ytPending=null;save();}}},1200);
+    if(pend){YTR.s=S.ytPending&&S.ytPending.s;window.fretworkRecDone();}else if(st.state&&st.state!=="idle"&&S.ytPending){YTR.on=true;YTR.seen=true;YTR.s=S.ytPending.s;YTR.url=S.ytPending.url;ytBar();}else if(S.ytPending){S.ytPending=null;save();}}},1200);
 setTimeout(()=>{if(labDedupe()){save();renderSongLists();}labUI();if((S.labJobs||[]).some(j=>["queued","separating","transcribing"].includes(j.st)))labPollSoon();},0);
 $("tpDiffChip").addEventListener("click",()=>{if(!TP.tab)return;const l=diffLevel();diffApply(l>=4?1:l+1);});
 $("tpAdaptChip").addEventListener("click",()=>{S.adapt=S.adapt===false;save();diffUI();toast(S.adapt===false?"Level stays where you set it":"Level adjusts as you play (with the mic on)",2200);});
@@ -2459,7 +2458,7 @@ const AIF=[
   {id:"listen",n:"Listen to me play",d:"Hears a short clip for buzzing, muted strings and uneven strumming.",m:"flash",cost:"Medium",lim:10},
   {id:"tabphoto",n:"Photo of a tab",d:"Turns a picture of a tab or chord sheet into a playable tab.",m:"flash",cost:"Medium",lim:6},
   {id:"labcheck",n:"Lab tab check",d:"Labels song sections, names the chords and adds an easy chords part to lab tabs.",m:"flash",cost:"Heavy",lim:4},
-  {id:"sync",n:"Line up tabs with Spotify",d:"Hears 15 seconds of the song and lines the tab up with what's playing, even when a riff repeats.",m:"flash",cost:"Light",lim:20},
+  {id:"sync",n:"Line up tabs with the song",d:"Hears 15 seconds of the song and lines the tab up with what's playing, even when a riff repeats.",m:"flash",cost:"Light",lim:20},
   {id:"chordrec",n:"Chord chart from a recording",d:"Writes out the chords from 40 seconds of a song playing out loud.",m:"flash",cost:"Heavy",lim:5}];
 const AIM={lite:"Flash-Lite",flash:"Flash"};
 function aiS(){S.ai=S.ai||{};S.ai.f=S.ai.f||{tips:true,ask:true,coach:true,facts:true};if(S.ai.f.ytfind===undefined)S.ai.f.ytfind=true;if(S.ai.f.sync===undefined)S.ai.f.sync=true;S.ai.voice=S.ai.voice||{on:false,name:"am_michael",talk:"normal"};return S.ai;}
@@ -2649,43 +2648,68 @@ async function labAiCheck(t,gtr){if(!aiOn("labcheck")||!t||!t.gp||!gtr)return;if
     if(j.tuning&&!/^standard/i.test(j.tuning))t.aiTuning=String(j.tuning);save();
     if(TP.tab&&TP.tab.id===t.id)selectTab(t.id);toast((secs.length?"Added "+secs.length+" section labels":"Checked")+(ev.length>=4?" and an Easy chords part (pick it in ••• → Track)":"")+".",5000);}
   catch(e){toast(aiErrMsg(e)||"The Gemini check didn't work this time.",4000);}}
-/* ---------- Spotify: open it from the album art, control it from Song Master, follow it automatically ---------- */
-function openSpotify(q){const n=window.FretworkNative;
-  if(n&&n.openPlayer&&!q){try{n.openPlayer();return;}catch(e){}}
-  const uri=q?"spotify:search:"+encodeURIComponent(q):"spotify:";
-  if(n){location.href=uri;return;}
-  window.open(q?"https://open.spotify.com/search/"+encodeURIComponent(q):"https://open.spotify.com/","_blank","noopener");}
-/* the open tab and the song in Spotify are the same song? */
-function recMatchesTab(){const t=TP.tab;if(!t||t.builtin||!REC.title)return false;if(t.syncKey&&t.syncKey===REC.key)return true;
-  const a=squash(npClean(REC.title)),b=squash(npClean(String(t.title).split(" · ")[0]));return !!a&&!!b&&(a===b||(a.length>3&&b.startsWith(a))||(b.length>3&&a.startsWith(b)));}
+/* ---------- YouTube: search it from Song Master, play it on a screen in the venue, and the tab follows the video's exact time ----------
+   The player is YouTube's own embedded player: always fully visible and never covered (YouTube's rules), at least 200 x 200. */
+const YT2={api:null,ready:false,player:null,vid:null,title:"",ch:"",lastT:-1};
+const ytKey=()=>S.yt&&S.yt.key||"";
+const ytReady=()=>!!(YT2.player&&YT2.ready&&YT2.vid);
+const unent=x=>{const t=document.createElement("textarea");t.innerHTML=String(x||"");return t.value;};
+async function ytApi(path,params){if(!ytKey())throw new Error("Link a YouTube key in Profile first.");const u="https://www.googleapis.com/youtube/v3/"+path+"?"+new URLSearchParams(Object.assign({key:ytKey()},params));
+  let r;try{r=await fetch(u);}catch(e){throw new Error("Couldn't reach YouTube. Check your internet.");}const j=await r.json().catch(()=>({}));
+  if(!r.ok){const why=(((j.error||{}).errors||[])[0]||{}).reason||"";throw new Error(/quota/i.test(why)?"You've used today's 100 YouTube searches. They reset tomorrow.":r.status===400||r.status===403?"YouTube didn't accept the key. Check it in Profile.":"YouTube said "+r.status+". Try again in a minute.");}return j;}
+const isoDur=v=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(v||"")||[];return (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0);};
+async function ytSearch(q){const j=await ytApi("search",{part:"snippet",type:"video",videoEmbeddable:"true",maxResults:"12",q});const ids=(j.items||[]).map(i=>i.id&&i.id.videoId).filter(Boolean);if(!ids.length)return[];
+  const d=await ytApi("videos",{part:"contentDetails,status,snippet",id:ids.join(",")});
+  const out=(d.items||[]).filter(v=>!v.status||v.status.embeddable!==false).map(v=>({id:v.id,title:unent(v.snippet.title),ch:unent(v.snippet.channelTitle),dur:isoDur(v.contentDetails&&v.contentDetails.duration),img:((v.snippet.thumbnails||{}).medium||(v.snippet.thumbnails||{}).default||{}).url||""}));
+  /* the album version first: official audio ("Artist - Topic"), then official uploads; covers, lessons and live takes last */
+  const sc=v=>(/ - Topic$/.test(v.ch)?4:0)+(/official (audio|video)|remaster|audio/i.test(v.title)?1:0)-(/\b(live|cover|lesson|tutorial|karaoke|reaction|how to play|guitar|bass|drum|slowed|sped up|8d|instrumental)\b/i.test(v.title)?3:0);
+  return out.sort((a,b)=>sc(b)-sc(a));}
+function ytLoadApi(){if(YT2.api)return YT2.api;YT2.api=new Promise(res=>{if(window.YT&&window.YT.Player){res();return;}const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(prev)try{prev();}catch(e){}res();};
+  const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";sc.onerror=()=>{YT2.api=null;toast("Couldn't load YouTube. Check your internet.",3500);};document.head.appendChild(sc);});return YT2.api;}
+/* read the player's time; between its updates the clock keeps counting so the notes glide */
+function ytSample(){const P=YT2.player;if(!P||!YT2.ready)return;let t=0,st=-1,dur=0;try{t=P.getCurrentTime()||0;st=P.getPlayerState();dur=P.getDuration()||0;}catch(e){return;}
+  const playing=st===1;REC.dur=dur;REC.key="yt:"+YT2.vid;REC.title=YT2.title;REC.artist=YT2.ch;REC.src="the video";if(t!==YT2.lastT||playing!==REC.playing){YT2.lastT=t;recSet(t*1000,playing);}}
+async function ytOpen(v){const t=TP.tab;if(!t||!v)return;if(t.yt&&t.yt.id!==v.id){delete t.syncPts;delete t.syncOff;delete t.syncAuto;delete t.syncGem;}
+  t.yt={id:v.id,title:v.title,ch:v.ch,dur:v.dur};if(S.tabs.includes(t))save();$("ytSearchBox").hidden=true;await ytShow(t);}
+/* put the tab's video on the stage (or take it away) */
+async function ytShow(t){const v=t&&t.yt;const stage=$("ytStage");if(!v){if(YT2.player){try{YT2.player.stopVideo();}catch(e){}}stage.hidden=true;YT2.vid=null;if(REC.on&&!REC.audio)recStop();spBarTick();HW.w=0;return;}
+  YT2.title=v.title;YT2.ch=v.ch;stage.hidden=false;HW.w=0;
+  if(YT2.player&&YT2.ready){if(YT2.vid!==v.id){YT2.vid=v.id;YT2.lastT=-1;try{YT2.player.cueVideoById(v.id);}catch(e){}}spBarTick();return;}
+  YT2.vid=v.id;await ytLoadApi();if(YT2.player){spBarTick();return;}
+  YT2.player=new window.YT.Player("ytPlayer",{videoId:v.id,width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},
+    events:{onReady:()=>{YT2.ready=true;spBarTick();},
+      onStateChange:e=>{/* the tab follows the video by itself as soon as it plays */if(e.data===1&&!REC.on&&TP.tab&&TP.tab.yt){recToggle();}ytSample();spBarTick();},
+      onError:e=>{const c=e&&e.data;toast(c===101||c===150||c===153?"This video can't play inside apps. Pick another one.":"YouTube couldn't play that video. Pick another one.",4500);$("ytSearchBox").hidden=false;}}});}
+async function ytDoSearch(){const q=$("ytQ").value.trim();if(!q)return;const box=$("ytResults");box.innerHTML='<div class="small muted">Searching YouTube…</div>';
+  try{const list=await ytSearch(q);box.innerHTML="";if(!list.length){box.innerHTML='<div class="small muted">Nothing that can play inside apps. Try other words.</div>';return;}
+    list.forEach(v=>{const b=document.createElement("button");b.type="button";b.className="ytres";b.innerHTML=(v.img?'<img alt="" src="'+esc(v.img)+'">':'<span></span>')+'<span><b>'+esc(v.title)+'</b><span class="tiny muted">'+esc(v.ch)+(v.dur?" · "+fmtDur(v.dur):"")+'</span></span>';
+      b.addEventListener("click",()=>ytOpen(v));box.appendChild(b);});}
+  catch(e){box.innerHTML='<div class="small" style="color:#FF8A80">'+esc(e.message||e)+'</div>';}}
+function ytSearchOpen(){const box=$("ytSearchBox");if(!ytKey()){toast("Link a free YouTube key in Profile first.",3000);openProfileCard("ytCard");return;}
+  box.hidden=!box.hidden;if(!box.hidden){const m=artMeta();const q=$("ytQ");if(!q.value)q.value=[m.title,m.artist].filter(Boolean).join(" ")||String(TP.tab&&TP.tab.title||"").replace(" · "," ");if(!$("ytResults").children.length)ytDoSearch();q.focus();}}
+function openProfileCard(id){try{show("me");}catch(e){}setTimeout(()=>{const c=$(id);if(c){c.scrollIntoView({behavior:"smooth",block:"center"});c.classList.add("flash");setTimeout(()=>c.classList.remove("flash"),1600);}},400);}
 const SPB={timer:0,auto:{}};
-function spBarStart(){clearInterval(SPB.timer);SPB.timer=setInterval(spBarTick,1000);spBarTick();}
+function spBarStart(){clearInterval(SPB.timer);SPB.timer=setInterval(spBarTick,1000);if(TP.tab)ytShow(TP.tab);spBarTick();}
 function spBarStop(){clearInterval(SPB.timer);SPB.timer=0;}
-/* the Spotify bar is the one set of controls while it's showing; the small play pill only appears without it */
-async function spBarTick(){await spBarTick0();const p=$("tpPill");if(p)p.hidden=!$("spBar").hidden;}
-async function spBarTick0(){if($("s-song").hidden){spBarStop();return;}const bar=$("spBar");if(!recAvailable()||REC.audio){bar.hidden=true;return;}
-  let ok=false;try{ok=await recPoll();}catch(e){}
-  if(!ok||!REC.title){if(S.npLast&&window.FretworkNative){bar.hidden=false;bar.classList.add("idle");$("spT").textContent=S.npLast.title;$("spA").textContent=(S.npLast.artist||"")+" · paused in Spotify";
-      $("spPP").innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';$("spPP").setAttribute("aria-label","Resume Spotify");return;}bar.hidden=true;return;}bar.hidden=false;bar.classList.remove("idle");
-  $("spT").textContent=REC.title;const mm=x=>Math.floor(x/60)+":"+String(Math.floor(x%60)).padStart(2,"0");$("spA").textContent=(REC.artist||"")+" · "+mm(Math.max(0,recPos()))+(REC.dur?" / "+mm(REC.dur):"");
-  $("spPP").innerHTML=REC.playing?'<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';$("spPP").setAttribute("aria-label",REC.playing?"Pause Spotify":"Play Spotify");
-  const art=NP.cur&&songKey(NP.cur.title,NP.cur.artist)===REC.key&&NP.cur.img?NP.cur.img:(ALB.img&&recMatchesTab()?ALB.img.src:"");const im=$("spArt");if(art){if(im.dataset.src!==art){im.innerHTML='<img alt="" src="'+esc(art)+'">';im.dataset.src=art;}}else if(im.dataset.src!==""){im.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';im.dataset.src="";}
-  /* auto link: when Spotify is playing the song you have open, the tab follows it by itself */
-  const k=TP.tab&&TP.tab.id;if(!REC.on&&REC.playing&&!TP.playing&&recMatchesTab()&&S.autoFollow!==false&&!SPB.auto[k]){SPB.auto[k]=1;await recToggle();toast("Following Spotify",1800);}
-  $("spFollow").setAttribute("aria-pressed",REC.on?"true":"false");$("spFollow").textContent=REC.on?"Following":"Follow";$("spGem").hidden=!(REC.on&&aiOn("sync"));}
-/* the Spotify buttons drive the tab too. Same song: play links them so the tab follows Spotify.
-   Different song, or following switched off: the tab plays, pauses and skips right alongside it. */
-function spTabFollow(){const k=TP.tab&&TP.tab.id;if(k)SPB.auto[k]=1;return recToggle();}
-function spTabSeek(b){if(REC.on)return;tpRestartAt(b);}
-$("spPP").addEventListener("click",async()=>{const ok=await recPoll().catch(()=>false);
-  if(!ok||!REC.title){await spResume();setTimeout(async()=>{if(!REC.on&&recMatchesTab())await spTabFollow();else if(!REC.on&&!TP.playing)tpPlay();spBarTick();},800);return;}
-  const willPlay=!REC.playing;recCmd(willPlay?"play":"pause");
-  if(!REC.on){if(willPlay&&recMatchesTab())await spTabFollow();else if(willPlay!==TP.playing){willPlay?tpPlay():tpPause();}}
-  setTimeout(spBarTick,400);});
-$("spBack").addEventListener("click",()=>{recCmd("seek",0);spTabSeek(0);toast("Back to the start",1000);setTimeout(spBarTick,400);});
-$("spRew").addEventListener("click",()=>{recCmd("seek",Math.max(0,(recPos()-10)*1000));spTabSeek(curBeat()-10/spb());setTimeout(spBarTick,400);});
-$("spFwd").addEventListener("click",()=>{recCmd("seek",(recPos()+10)*1000);spTabSeek(curBeat()+10/spb());setTimeout(spBarTick,400);});
-$("spArt").addEventListener("click",()=>openSpotify());
+/* the YouTube bar is the one set of controls while a video is picked; the small play pill only appears without it */
+function spBarTick(){if($("s-song").hidden){spBarStop();return;}const t=TP.tab,v=t&&t.yt,has=!!v&&!REC.audio;
+  $("ytBtns").hidden=!has;$("tpPill").hidden=has;$("ytFind").textContent=v?"Change":"Search";
+  if(REC.audio){$("spT").textContent="Playing the lab recording";$("spA").textContent="Use the Your recording buttons below";return;}
+  if(!v){$("spT").textContent="Play the song from YouTube";$("spA").textContent=ytKey()?"Search for it and the tab follows the video":"Link a free YouTube key in Profile to start";$("spGem").hidden=true;return;}
+  if(ytReady())ytSample();$("spT").textContent=v.title;$("spA").textContent=(v.ch||"")+" · "+fmtDur(Math.max(0,ytReady()?recPos():0))+(v.dur?" / "+fmtDur(v.dur):"")+(REC.on?" · following":"");
+  $("spPP").innerHTML=REC.playing?'<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';$("spPP").setAttribute("aria-label",REC.playing?"Pause":"Play");
+  $("spGem").hidden=!(REC.on&&aiOn("sync"));}
+$("spPP").addEventListener("click",async()=>{if(!ytReady()){toast("The video is still loading.",1500);return;}ytSample();if(REC.playing)recCmd("pause");else{if(!REC.on)await recToggle();recCmd("play");}setTimeout(spBarTick,300);});
+$("spBack").addEventListener("click",()=>{recCmd("seek",0);toast("Back to the start",1000);setTimeout(spBarTick,300);});
+$("spRew").addEventListener("click",()=>{recCmd("seek",Math.max(0,(recPos()-10)*1000));setTimeout(spBarTick,300);});
+$("spFwd").addEventListener("click",()=>{recCmd("seek",(recPos()+10)*1000);setTimeout(spBarTick,300);});
+$("ytFind").addEventListener("click",ytSearchOpen);$("ytGo").addEventListener("click",ytDoSearch);$("ytQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ytDoSearch();}});
+/* Profile: link a free YouTube key */
+function ytUI(){const on=!!ytKey();$("ytState").textContent=on?"Linked":"Not linked yet";$("ytLinkBox").hidden=on;$("ytOn").hidden=!on;}
+$("ytLink").addEventListener("click",async()=>{const k=$("ytKeyIn").value.trim();const msg=$("ytMsg");msg.classList.remove("good");if(!/^AIza[0-9A-Za-z_\-]{30,}$/.test(k)){msg.textContent="That doesn't look like a YouTube key. It starts with AIza.";return;}
+  msg.textContent="Checking your key…";const keep=S.yt;S.yt={key:k};try{await ytApi("videos",{part:"id",id:"jNQXAC9IVRw"});$("ytKeyIn").value="";save();msg.classList.add("good");msg.textContent="Linked.";ytUI();toast("YouTube linked",1800);}
+  catch(e){S.yt=keep;msg.textContent=/didn't accept/.test(e.message)?"YouTube didn't accept that key. Make sure YouTube Data API v3 is turned on for it, then copy it again.":e.message;}});
+$("ytUnlink").addEventListener("click",()=>{S.yt=null;save();ytUI();toast("YouTube unlinked",1500);});ytUI();
 /* ---------- Sync with Gemini: it hears a bit of the song and says where in the tab we are ----------
    Gemini gives the rough spot (lyrics first, then the riff and section), then the chroma matcher
    tightens it within a couple of seconds, so a repeated riff can't fool it. */
@@ -2704,7 +2728,7 @@ function gsMatchLine(words,lines){const hw=gsWords(words).slice(0,6);if(hw.lengt
   lines.forEach(L=>{const lw=gsWords(L.text);let hit=0;hw.forEach((w,i)=>{if(lw.slice(Math.max(0,i-2),i+4).includes(w))hit++;});if(hit/hw.length>=.6)res.push(L);});return res;}
 async function gemSync(){if(!TP.tab||!TP.parsed||!TP.parsed.events.length)return;if(!aiNeed("sync"))return;
   if(!REC.on){await recToggle();if(!REC.on)return;}
-  await recPoll().catch(()=>{});if(!REC.playing){toast("Play the song in Spotify out loud (not on headphones), then tap again.",4000);return;}
+  await recPoll().catch(()=>{});if(!REC.playing){toast("Play the video out loud (not on headphones), then tap again.",4000);return;}
   if(GS.busy)return;GS.busy=true;const btns=[$("spGem"),$("tpRecGem")];btns.forEach(b=>b&&b.classList.add("busy"));const tb=$("tpRecGem");
   const frames=[];const sub=fr=>{if(fr.rms<GATE*1.2)return;frames.push(chromaFrame(fr));};
   try{const SEC=15;const clipStart=recPos();
@@ -2736,9 +2760,8 @@ async function gemSync(){if(!TP.tab||!TP.parsed||!TP.parsed.events.length)return
   finally{Mic.subs.delete(sub);GS.busy=false;btns.forEach(b=>b&&b.classList.remove("busy"));if(tb)tb.textContent="Sync with Gemini";}}
 const GS={busy:false};
 $("spGem").addEventListener("click",gemSync);$("tpRecGem").addEventListener("click",gemSync);
-$("spFollow").addEventListener("click",()=>{const k=TP.tab&&TP.tab.id;if(k)SPB.auto[k]=1;recToggle();setTimeout(spBarTick,300);});
 /* one-tap connect on Android: ask once, and confirm when access is switched on */
-function spConnectPrompt(){const n=window.FretworkNative;if(!n||!n.nowPlaying)return;let r="";try{r=n.nowPlaying();}catch(e){}if(r!=="perm"){if(!S.npHad){S.npHad=1;save();}return;}if(S.npAsked&&!S.npHad)return;delete S.npHad;
+function spConnectPrompt(){return;const n=window.FretworkNative;if(!n||!n.nowPlaying)return;let r="";try{r=n.nowPlaying();}catch(e){}if(r!=="perm"){if(!S.npHad){S.npHad=1;save();}return;}if(S.npAsked&&!S.npHad)return;delete S.npHad;
   S.npAsked=1;save();const sh=$("spConnect2");sh.hidden=false;$("sheetBg").hidden=false;openSheetId="spConnect2";}
 $("spAllow").addEventListener("click",()=>{closeSheet();S.npWaiting=1;try{window.FretworkNative.openNowPlayingSettings();}catch(e){}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden||!S.npWaiting)return;const n=window.FretworkNative;let r="";try{r=n&&n.nowPlaying?n.nowPlaying():"perm";}catch(e){}
@@ -2795,7 +2818,7 @@ function buildDeck(){const deck=document.createElement("div");deck.className="de
   /* today */
   put("today",$("installCard"));const tb=document.createElement("div");tb.id="todayBox";tb.className="todaybox";put("today",tb);const pl=document.createElement("div");pl.id="planBox";pl.className="planbox";put("today",pl);
   /* listening now */
-  put("find",$("npCard"));
+  $("npCard").hidden=true;
   /* song master */
   const pb=document.createElement("div");pb.id="playBox";pb.className="playbox";put("play",pb);
   put("play",$("tabList").parentElement);
@@ -2804,7 +2827,7 @@ function buildDeck(){const deck=document.createElement("div");deck.className="de
   put("tune",document.querySelector("#v-tools .tuner"));put("find",$("labSec"));put("find",$("importSec"));put("tools",document.querySelector("#v-tools .tools"));
   [...$("v-profile").children].filter(c=>!c.matches("h1")).forEach(c=>put("me",c));
   {const lc=$("labCard"),ac=$("aiCard");if(lc&&ac)ac.after(lc);else put("me",lc);
-    const sr=$("spRow");if(sr&&lc){const c=document.createElement("div");c.className="card pad";c.id="spCard";c.innerHTML="<b>Spotify</b>";c.appendChild(sr);lc.after(c);c.hidden=!!window.FretworkNative;}}
+    const yc=$("ytCard");if(yc&&lc)lc.after(yc);}
   {const lb=$("learnBox");if(lb){const d=document.createElement("details");d.className="drop";d.id="learnDrop";d.innerHTML='<summary>Songs to learn</summary>';d.appendChild(lb);put("play",d);}}
   /* the whole journey lives on its own screen now */
   const jb=$("journeyBody");jb.appendChild($("modules"));jb.appendChild(document.querySelector("#v-learn .jfoot"));
@@ -2884,7 +2907,7 @@ const TOUR_STEPS=[
   {song:1,s:"#tpWaitChip",t:"Wait mode",b:"The song pauses on each note until you play it, so you can learn at your own pace. It needs the mic."},
   {song:1,s:"#tpSpeed",t:"Speed",b:"Slow the song down to learn tricky parts, then speed it back up."},
   {song:1,s:"#tpLoopSec",t:"Loop a section",b:"Repeats the part you're in, like the chorus or a solo, until you've got it."},
-  {song:1,s:"#tpRecChip",t:"Play with the real song",b:"Start the song in Spotify and tap this. The notes follow Spotify's progress bar. If they're off, double-tap the highway when you hear a note hit the line."},
+  {song:1,s:"#tpRecChip",t:"Play with the real song",b:"Pick the song's YouTube video above and press play. The notes follow the video. If they're off, double-tap the highway when you hear a note hit the line."},
   {song:1,s:"#tpTvChip",t:"TV mode",b:"Watching on your TV with Smart View? This makes up for the TV's delay, while your phone's mic keeps listening to you."},
   {song:1,s:"#tpMore",t:"Song settings",b:"Pick which guitar part to show, and see the tuning and capo the song needs."},
   {p:"tune",s:".tzmeterwrap",t:"Tuner",b:"Tap the light to start listening, then pluck a string. The needle shows how far off you are. Green in the middle means in tune."},
@@ -2955,7 +2978,7 @@ function npPhone(){const n=window.FretworkNative;if(!n||!n.nowPlaying)return fal
   if(r==="perm"){$("npSrc").textContent="";$("npCard").classList.remove("npnone");$("npBody").innerHTML='<div class="small">Let Fretwork see what\'s playing on your phone. It reads the song name from Spotify or any music app. No Spotify login or Premium needed.</div><div class="tiny muted">On Android 13 and newer: if the switch is greyed out, open Settings › Apps › Fretwork › ⋮ › Allow restricted settings first.</div>';
     const b=document.createElement("button");b.className="btn small";b.textContent="Allow access";b.addEventListener("click",()=>{try{n.openNowPlayingSettings();}catch(e){}});$("npBody").appendChild(b);return true;}
   let t=null;try{t=r?JSON.parse(r):null;}catch(e){}if(t){t.dur=(t.dur||0)/1000;}const app=t&&t.app?(/spotify/i.test(t.app)?"Spotify":/youtube/i.test(t.app)?"YouTube Music":"your music app"):"";
-  if(t&&(YT.on||/chrome|browser|firefox|opera|edge|brave/i.test(t.app||""))){if(S.npLast){npShowLast();return true;}t=null;}
+  if(t&&(YTR.on||/chrome|browser|firefox|opera|edge|brave/i.test(t.app||""))){if(S.npLast){npShowLast();return true;}t=null;}
   if(t&&t.title){const L=S.npLast;if(!L||L.title!==t.title||L.artist!==t.artist){S.npLast={title:t.title,artist:t.artist,album:t.album||"",dur:t.dur||0,app:t.app||"",at:Date.now()};save();}}
   if(!t&&S.npLast){npShowLast();return true;}
   npShow(t,t?"From "+app:"");return true;}
@@ -2992,7 +3015,7 @@ async function npSpotify(force){const now=await spGet("/me/player/currently-play
     if(rec.items&&rec.items.length){const seen=new Set();const h=document.createElement("div");h.className="small muted";h.textContent="Recently played";box.appendChild(h);
       rec.items.forEach(x=>{const tr=spTrack(x.track);if(!tr)return;const k=tr.title+"|"+tr.artist;if(seen.has(k)||seen.size>=6)return;seen.add(k);box.appendChild(npRow(tr));});}}}
 function spUI(){$("spRow").hidden=!!window.FretworkNative;const on=!!(S.sp&&S.sp.refresh);$("spConnect").textContent=on?"Disconnect Spotify":"Connect Spotify";$("spSetup").hidden=on||!!window.FretworkNative&&!S.spWeb;$("spClient").value=S.spClient||"";$("spRedir").textContent=spRedirect();}
-async function npPoll(force){if(curView!=="songs"||stack.length)return;if($("deck")&&PAGES[DECK.i].id!=="find"&&!force)return;if(npPhone())return;if(S.sp&&S.sp.refresh){await npSpotify(force);return;}
+async function npPoll(force){return;if(curView!=="songs"||stack.length)return;if($("deck")&&PAGES[DECK.i].id!=="find"&&!force)return;if(npPhone())return;if(S.sp&&S.sp.refresh){await npSpotify(force);return;}
   $("npSrc").textContent="";$("npBody").innerHTML='<div class="small muted">Connect Spotify in Profile to see what you\'re playing and find its tab in one tap.</div>';$("npRecent").innerHTML="";$("npCard").classList.add("npnone");}
 $("spConnect").addEventListener("click",()=>{if(S.sp&&S.sp.refresh){S.sp=null;save();spUI();npPoll(true);toast("Spotify disconnected",2000);return;}spLogin();});
 setInterval(()=>npPoll(false),6000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")npPoll(false);});

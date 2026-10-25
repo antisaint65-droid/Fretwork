@@ -762,7 +762,16 @@ body.lefty .tzboard{transform:scaleX(-1)}body.lefty .tzboard .sb{scale:-1 1}
   background:linear-gradient(150deg,rgba(30,215,96,.16),rgba(255,255,255,.04));border:1px solid rgba(30,215,96,.35)}
 .spart{grid-area:art;width:48px;height:48px;border-radius:10px;overflow:hidden;border:0;padding:0;background:rgba(255,255,255,.1);display:grid;place-items:center}.spart img{width:100%;height:100%;object-fit:cover}.spart svg{width:22px;height:22px;fill:none;stroke:#1ED760;stroke-width:2}
 .spinfo{grid-area:info;min-width:0}.spt{font:600 15px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.spa{font-size:12.5px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spf{grid-area:follow}.spf[aria-pressed="true"]{background:#1ED760!important;color:#000!important;border-color:#1ED760!important}
+.spf{grid-area:follow}
+.ytb{border-color:rgba(255,60,60,.28)!important;background:linear-gradient(150deg,rgba(255,40,40,.10),rgba(255,255,255,.03))!important}.ytb .spart{display:grid;place-items:center;background:#1a0b0b;border-radius:12px;width:48px;height:48px}.ytb .spart svg{width:28px;height:28px;fill:#FF3B30}
+.ytb .spbtns .pp{background:#FF3B30}.ytb .spbtns .pp svg{fill:#fff}
+.ytsearch{grid-column:1/-1;display:grid;gap:10px}.ytres{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px;color:inherit;width:100%}
+.ytres img{width:96px;height:54px;object-fit:cover;border-radius:8px;background:#000}.ytres b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ytres .tiny{display:block;margin-top:2px}
+.ytstage{position:relative;width:100%;height:200px;min-height:200px;border-radius:0;border-width:0 0 1px;overflow:hidden;background:#000;border:1px solid rgba(255,80,80,.25);box-shadow:0 0 40px rgba(255,60,60,.12)}
+.ytstage iframe,.ytstage #ytPlayer{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* full screen: the video becomes a screen hanging in the venue, top left, never covered */
+.neckwrap.full .ytstage{position:absolute;z-index:4;left:max(12px,env(safe-area-inset-left,0px));top:max(10px,env(safe-area-inset-top,0px));width:min(46vw,calc(max(200px,42vh)*16/9));height:max(200px,42vh);border-radius:14px;box-shadow:0 0 0 1px rgba(255,90,90,.35),0 0 60px rgba(255,80,60,.25)}
+@media (orientation:portrait){.neckwrap.full .ytstage{left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px),356px);height:200px;top:calc(36px + env(safe-area-inset-top,0px))}}.spf[aria-pressed="true"]{background:#1ED760!important;color:#000!important;border-color:#1ED760!important}
 .spbtns{grid-area:btns;display:flex;justify-content:center;gap:14px}.spbtns button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;padding:0}
 .spbtns button svg{width:20px;height:20px;fill:#fff}.spbtns .pp{width:54px;height:54px;background:#1ED760}.spbtns .pp svg{fill:#000;width:22px;height:22px}
 #spGem{background:rgba(255,200,90,.16)}#spGem svg{fill:#FFC93A}#spGem.busy{animation:gemPulse 1s ease-in-out infinite}@keyframes gemPulse{50%{background:rgba(255,200,90,.42)}}
@@ -975,6 +984,22 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div class="small muted">Mirrors the highway, the neck, chord charts and fretboards, so they match a left-handed guitar.</div>
     <div class="row"><button class="chip" id="leftyChip" aria-pressed="false">Left-handed: off</button></div>
   </div>
+  <div class="card pad" id="ytCard">
+    <b>YouTube</b>
+    <div class="small muted">Search YouTube from Song Master and play the song right there, with the tab following the video. It needs a free YouTube key (100 searches a day). The key stays on this phone.</div>
+    <div class="tiny muted" id="ytState">Not linked yet</div>
+    <div id="ytLinkBox">
+      <details class="drop"><summary>How to get a free key (about 3 minutes)</summary><div class="dropbody small">
+        <ol style="padding-left:18px;margin:0;display:grid;gap:6px">
+          <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> and sign in with your Google account. If it asks, create a project (any name).</li>
+          <li>Tap <b>Enable</b>.</li>
+          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, tap <b>Create credentials</b>, then <b>API key</b>, and copy it.</li>
+          <li>Paste it below. No card or payment is needed.</li></ol></div></details>
+      <input class="field" id="ytKeyIn" type="password" placeholder="YouTube key (starts with AIza)" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div class="row"><button class="btn" id="ytLink">Link YouTube</button></div><div class="status" id="ytMsg"></div>
+    </div>
+    <div class="row" id="ytOn" hidden><button class="chip" id="ytUnlink">Unlink from this phone</button></div>
+  </div>
   <div class="card pad">
     <b>Microphone</b>
     <div class="small muted">Lets Fretwork hear you play. Sound is analyzed on your phone and never recorded or sent anywhere.</div>
@@ -1026,7 +1051,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div class="stitle"><div class="eyebrow">Song Master</div><div class="big" id="tpTitle">Ode to Joy</div></div>
     <button class="circ" id="tpMore" aria-label="Song settings"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button></header>
   <div class="sbody">
-    <div class="neckwrap" id="nkBox"><canvas id="hwCv" aria-label="Note highway"></canvas><canvas id="neckCv" height="200"></canvas><div class="nkbadge" id="nkBadge">Standard</div><div class="nkhint" id="nkHint" hidden></div><button class="skipbtn" id="tpSkip" hidden></button>
+    <div class="neckwrap" id="nkBox"><div class="ytstage" id="ytStage" hidden><div id="ytPlayer"></div></div><canvas id="hwCv" aria-label="Note highway"></canvas><canvas id="neckCv" height="200"></canvas><div class="nkbadge" id="nkBadge">Standard</div><div class="nkhint" id="nkHint" hidden></div><button class="skipbtn" id="tpSkip" hidden></button>
        <button class="hwfull" id="hwFullBtn" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
        <div class="hwhud" id="hwHud">
          <div class="hwrail" id="hwRail"><button class="hwtab" id="hwTab" aria-label="Hide controls" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1040,11 +1065,15 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
            <button class="hb txt" id="hwSpeed" aria-label="Speed">1x</button></div></div>
        </div></div></div>
     <div class="callout card pad" id="tpTuneWarn" hidden style="background:#16191B;border-color:rgba(78,239,222,.4)"><div class="small" id="tpTuneWarnTxt"></div><div class="row"><button class="btn small" id="tpTuneMatch">Tune my guitar</button></div></div>
-    <div class="spbar" id="spBar" hidden>
-      <button class="spart" id="spArt" aria-label="Open Spotify"></button>
-      <div class="spinfo"><div class="spt" id="spT"></div><div class="spa" id="spA"></div></div>
-      <div class="spbtns"><button id="spBack" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12L18 6v12z"/></svg></button><button id="spRew" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button><button class="pp" id="spPP" aria-label="Play Spotify"></button><button id="spFwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7z"/></svg></button><button id="spGem" aria-label="Line up the tab with Gemini" hidden><svg viewBox="0 0 24 24"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.6L12 16l-1.8-5.4L4.5 9l5.7-1.4zM19 15l.9 2.4 2.3.8-2.3.8L19 21.5l-.9-2.5-2.3-.8 2.3-.8z"/></svg></button></div>
-      <button class="chip spf" id="spFollow" aria-pressed="false">Follow</button>
+    <div class="spbar ytb" id="spBar">
+      <div class="spart" id="spArt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2 27 27 0 0 0 2 12a27 27 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27 27 0 0 0 22 12a27 27 0 0 0-.4-4.8zM10 15V9l5.2 3z"/></svg></div>
+      <div class="spinfo"><div class="spt" id="spT">Play the song from YouTube</div><div class="spa" id="spA">Search for it and the tab follows the video</div></div>
+      <button class="chip spf" id="ytFind">Search</button>
+      <div class="ytsearch" id="ytSearchBox" hidden>
+        <div class="row" style="flex-wrap:nowrap"><input class="field" id="ytQ" type="search" placeholder="Song and artist" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-label="Search YouTube"><button class="btn small" id="ytGo">Search</button></div>
+        <div class="slist" id="ytResults"></div>
+      </div>
+      <div class="spbtns" id="ytBtns" hidden><button id="spBack" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12L18 6v12z"/></svg></button><button id="spRew" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button><button class="pp" id="spPP" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button><button id="spFwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7z"/></svg></button><button id="spGem" aria-label="Line up the tab with Gemini" hidden><svg viewBox="0 0 24 24"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.6L12 16l-1.8-5.4L4.5 9l5.7-1.4zM19 15l.9 2.4 2.3.8-2.3.8L19 21.5l-.9-2.5-2.3-.8 2.3-.8z"/></svg></button></div>
     </div>
     <div class="pill" id="tpPill"><div class="in">
       <button id="tpPrevBar" aria-label="Back one bar"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12L18 6v12z"/></svg></button>
