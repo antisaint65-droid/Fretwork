@@ -146,6 +146,9 @@ input[type=range]{accent-color:var(--accent);width:100%}
 .ctl .big svg{width:28px;height:28px}
 .chiprow{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .chiprow .chip{border-radius:14px;min-width:64px}
+.cgrps{display:grid;gap:14px}
+.cgrp{display:grid;gap:8px}.cglbl{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--l2,rgba(255,255,255,.55));text-align:center}
+.cmore>summary{justify-content:center;padding:10px 14px;font-size:14px}.cmore>summary::after{margin-left:6px}.cmore .dropbody{padding:0 12px 12px}
 .seek{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font:500 12px var(--mono);color:var(--muted)}
 
 /* bottom sheet */
@@ -350,23 +353,18 @@ body.hw-full .nav{opacity:0;pointer-events:none}
 .hb.big{width:52px;height:52px}
 label.hb{cursor:pointer}
 /* highway controls: a glass sidebar that slides off the right edge, leaving a small pull tab */
-.hwrail{position:absolute;right:0;top:50%;display:flex;align-items:center;pointer-events:auto;transform:translate3d(0,-50%,0);transition:transform .5s cubic-bezier(.22,.9,.24,1);will-change:transform}
-.hwhud:not(.show) .hwrail{transform:translate3d(calc(100% - 30px),-50%,0)}
-.hwtop{display:grid;grid-template-columns:repeat(2,44px);gap:10px;direction:rtl;padding:14px max(14px,env(safe-area-inset-right,0px)) 14px 12px;border-radius:24px 0 0 24px;
-  background:linear-gradient(160deg,rgba(18,28,32,.78),rgba(4,8,10,.82));backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
-  border:1px solid rgba(120,255,240,.16);border-right:0;box-shadow:-10px 0 40px rgba(0,0,0,.5),inset 1px 0 0 rgba(255,255,255,.06)}
-.hwtab{width:30px;height:72px;margin-right:-1px;border-radius:16px 0 0 16px;border:1px solid rgba(120,255,240,.22);border-right:0;display:grid;place-items:center;color:#BFFCF4;
+.hwrail{position:absolute;right:0;top:max(10px,env(safe-area-inset-top,0px));display:flex;align-items:flex-start;pointer-events:auto;transform:translate3d(0,0,0);transition:transform .5s cubic-bezier(.22,.9,.24,1);will-change:transform}
+.hwhud:not(.show) .hwrail{transform:translate3d(calc(100% - 34px),0,0)}
+.hwtop{display:grid;grid-template-columns:repeat(2,44px);gap:10px;direction:rtl;padding:12px max(14px,env(safe-area-inset-right,0px)) 12px 12px;border-radius:0 0 0 24px;
+  background:linear-gradient(160deg,rgba(18,28,32,.8),rgba(4,8,10,.84));backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+  border:1px solid rgba(120,255,240,.16);border-right:0;box-shadow:-10px 6px 40px rgba(0,0,0,.5),inset 1px 0 0 rgba(255,255,255,.06)}
+.hwtab{width:34px;height:44px;margin-right:-1px;margin-top:12px;border-radius:14px 0 0 14px;border:1px solid rgba(120,255,240,.22);border-right:0;display:grid;place-items:center;color:#BFFCF4;
   background:linear-gradient(160deg,rgba(18,28,32,.82),rgba(4,8,10,.86));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:-6px 0 22px rgba(0,0,0,.45)}
 .hwtab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s cubic-bezier(.22,.9,.24,1)}
 .hwhud:not(.show) .hwtab svg{transform:rotate(180deg)}
-.hwhud:not(.show) .hwtab{color:#3FF5E6;box-shadow:-6px 0 22px rgba(0,0,0,.45),0 0 16px rgba(63,245,230,.25)}
+.hwhud:not(.show) .hwtab{color:#3FF5E6;opacity:.85;box-shadow:-6px 0 22px rgba(0,0,0,.45),0 0 16px rgba(63,245,230,.25)}
 .hwhud:not(.show) .hwtop{pointer-events:none}
-@media (orientation:portrait){
-  .hwrail{right:auto;left:50%;top:auto;bottom:0;flex-direction:column;transform:translate3d(-50%,0,0)}
-  .hwhud:not(.show) .hwrail{transform:translate3d(-50%,calc(100% - 30px),0)}
-  .hwtop{display:flex;flex-wrap:wrap;justify-content:center;direction:ltr;width:max-content;max-width:calc(100vw - 24px);border:1px solid rgba(120,255,240,.16);border-bottom:0;border-radius:24px 24px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px))}
-  .hwtab{width:72px;height:30px;margin:0 0 -1px;border:1px solid rgba(120,255,240,.22);border-bottom:0;border-radius:16px 16px 0 0}
-  .hwtab svg{transform:rotate(90deg)}.hwhud:not(.show) .hwtab svg{transform:rotate(-90deg)}}
+@media (orientation:portrait){.hwrail{top:calc(52px + env(safe-area-inset-top,0px))}}
 .mssec{display:grid;gap:8px}.mssec.empty .slist{display:none}
 .mshead{display:flex;justify-content:space-between;align-items:baseline;padding:4px 2px 0;border-top:1px solid var(--line)}
 .npimg{width:52px;height:52px;border-radius:10px;object-fit:cover}
@@ -1057,12 +1055,11 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div class="vis" id="tpStatusVis" hidden></div>
     <div class="row" id="tpAct" style="justify-content:center"></div>
     <div class="panel">
-      <div class="chiprow">
-        <button class="chip" id="tpAsk">Ask teacher</button><button class="chip" id="tpListen">Listen to me</button><button class="chip" id="tpHand">Hand check</button><button class="chip" id="tpDiffChip">Level: Full song</button><button class="chip" id="tpAdaptChip" aria-pressed="true">Auto level</button><button class="chip" id="tpViewChip" aria-pressed="true">Highway view</button><button class="chip" id="tpSpeed">1x</button>
-        <button class="chip" id="tpWaitChip" aria-pressed="false">Wait mode</button>
-        <button class="chip" id="tpGuideChip" aria-pressed="true">Guide sound</button>
-        <button class="chip" id="tpSecChip" aria-pressed="true" hidden>Section ✕</button>
-        <button class="chip" id="tpRecChip" aria-pressed="false">Play with recording</button><button class="chip" id="tpLoopSec">Loop section</button><button class="chip" id="tpTvChip" aria-pressed="false">TV mode</button>
+      <div class="cgrps">
+        <div class="cgrp"><div class="cglbl">Play</div><div class="chiprow"><button class="chip" id="tpSpeed">1x</button><button class="chip" id="tpWaitChip" aria-pressed="false">Wait mode</button><button class="chip" id="tpLoopSec">Loop section</button><button class="chip" id="tpSecChip" aria-pressed="true" hidden>Section ✕</button><button class="chip" id="tpDiffChip">Level: Full song</button><button class="chip" id="tpAdaptChip" aria-pressed="true">Auto level</button></div></div>
+        <div class="cgrp"><div class="cglbl">Sound</div><div class="chiprow"><button class="chip" id="tpGuideChip" aria-pressed="true">Guide sound</button><button class="chip" id="tpRecChip" aria-pressed="false">Play with recording</button></div></div>
+        <div class="cgrp"><div class="cglbl">Teacher</div><div class="chiprow"><button class="chip" id="tpAsk">Ask teacher</button><button class="chip" id="tpListen">Listen to me</button><button class="chip" id="tpHand">Hand check</button></div></div>
+        <details class="drop cmore"><summary>More</summary><div class="dropbody"><div class="chiprow"><button class="chip" id="tpViewChip" aria-pressed="true">Highway view</button><button class="chip" id="tpTvChip" aria-pressed="false">TV mode</button></div></div></details>
       </div>
       <div class="tvrow" id="tpLabRow" hidden>
         <div class="small"><b>Your recording</b></div>
