@@ -1059,7 +1059,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
       <div class="spbtns"><button id="spBack" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12L18 6v12z"/></svg></button><button id="spRew" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button><button class="pp" id="spPP" aria-label="Play Spotify"></button><button id="spFwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7z"/></svg></button></div>
       <button class="chip spf" id="spFollow" aria-pressed="false">Follow</button>
     </div>
-    <div class="pill"><div class="in">
+    <div class="pill" id="tpPill"><div class="in">
       <button id="tpPrevBar" aria-label="Back one bar"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12L18 6v12z"/></svg></button>
       <button id="tpMiniPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
       <button id="tpNextBar" aria-label="Forward one bar"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM14.5 12L6 18V6z"/></svg></button>
@@ -4513,7 +4513,9 @@ function recMatchesTab(){const t=TP.tab;if(!t||t.builtin||!REC.title)return fals
 const SPB={timer:0,auto:{}};
 function spBarStart(){clearInterval(SPB.timer);SPB.timer=setInterval(spBarTick,1000);spBarTick();}
 function spBarStop(){clearInterval(SPB.timer);SPB.timer=0;}
-async function spBarTick(){if($("s-song").hidden){spBarStop();return;}const bar=$("spBar");if(!recAvailable()||REC.audio){bar.hidden=true;return;}
+/* the Spotify bar is the one set of controls while it's showing; the small play pill only appears without it */
+async function spBarTick(){await spBarTick0();const p=$("tpPill");if(p)p.hidden=!$("spBar").hidden;}
+async function spBarTick0(){if($("s-song").hidden){spBarStop();return;}const bar=$("spBar");if(!recAvailable()||REC.audio){bar.hidden=true;return;}
   let ok=false;try{ok=await recPoll();}catch(e){}
   if(!ok||!REC.title){if(S.npLast&&window.FretworkNative){bar.hidden=false;bar.classList.add("idle");$("spT").textContent=S.npLast.title;$("spA").textContent=(S.npLast.artist||"")+" · paused in Spotify";
       $("spPP").innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';$("spPP").setAttribute("aria-label","Resume Spotify");return;}bar.hidden=true;return;}bar.hidden=false;bar.classList.remove("idle");
@@ -4523,10 +4525,18 @@ async function spBarTick(){if($("s-song").hidden){spBarStop();return;}const bar=
   /* auto link: when Spotify is playing the song you have open, the tab follows it by itself */
   const k=TP.tab&&TP.tab.id;if(!REC.on&&REC.playing&&!TP.playing&&recMatchesTab()&&S.autoFollow!==false&&!SPB.auto[k]){SPB.auto[k]=1;await recToggle();toast("Following Spotify",1800);}
   $("spFollow").setAttribute("aria-pressed",REC.on?"true":"false");$("spFollow").textContent=REC.on?"Following":"Follow";}
-$("spPP").addEventListener("click",async()=>{const ok=await recPoll().catch(()=>false);if(!ok||!REC.title){await spResume();setTimeout(spBarTick,600);return;}recCmd(REC.playing?"pause":"play");setTimeout(spBarTick,400);});
-$("spBack").addEventListener("click",()=>{recCmd("seek",0);toast("Back to the start",1000);setTimeout(spBarTick,400);});
-$("spRew").addEventListener("click",()=>{recCmd("seek",Math.max(0,(recPos()-10)*1000));setTimeout(spBarTick,400);});
-$("spFwd").addEventListener("click",()=>{recCmd("seek",(recPos()+10)*1000);setTimeout(spBarTick,400);});
+/* the Spotify buttons drive the tab too. Same song: play links them so the tab follows Spotify.
+   Different song, or following switched off: the tab plays, pauses and skips right alongside it. */
+function spTabFollow(){const k=TP.tab&&TP.tab.id;if(k)SPB.auto[k]=1;return recToggle();}
+function spTabSeek(b){if(REC.on)return;tpRestartAt(b);}
+$("spPP").addEventListener("click",async()=>{const ok=await recPoll().catch(()=>false);
+  if(!ok||!REC.title){await spResume();setTimeout(async()=>{if(!REC.on&&recMatchesTab())await spTabFollow();else if(!REC.on&&!TP.playing)tpPlay();spBarTick();},800);return;}
+  const willPlay=!REC.playing;recCmd(willPlay?"play":"pause");
+  if(!REC.on){if(willPlay&&recMatchesTab())await spTabFollow();else if(willPlay!==TP.playing){willPlay?tpPlay():tpPause();}}
+  setTimeout(spBarTick,400);});
+$("spBack").addEventListener("click",()=>{recCmd("seek",0);spTabSeek(0);toast("Back to the start",1000);setTimeout(spBarTick,400);});
+$("spRew").addEventListener("click",()=>{recCmd("seek",Math.max(0,(recPos()-10)*1000));spTabSeek(curBeat()-10/spb());setTimeout(spBarTick,400);});
+$("spFwd").addEventListener("click",()=>{recCmd("seek",(recPos()+10)*1000);spTabSeek(curBeat()+10/spb());setTimeout(spBarTick,400);});
 $("spArt").addEventListener("click",()=>openSpotify());
 $("spFollow").addEventListener("click",()=>{const k=TP.tab&&TP.tab.id;if(k)SPB.auto[k]=1;recToggle();setTimeout(spBarTick,300);});
 /* one-tap connect on Android: ask once, and confirm when access is switched on */
