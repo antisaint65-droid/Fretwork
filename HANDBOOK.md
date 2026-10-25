@@ -35,7 +35,7 @@ The app is one HTML page assembled from four source parts, then pushed to the Fr
 
 1. **Source parts:** `shell.html` (markup and CSS), `app.part.js` (the app), `theory.part.js` (music theory), `gp.part.js` (Guitar Pro reader). They live in the Fretwork repo under `src/`, with the relay worker in `src/relay/`. The Android project is inside `android.zip`.
 2. **Build:** run `python3 src/build.py` from the repo root. It joins the parts into `index.html`, keeping the current page's head.
-3. **Cache version:** bump `CACHE` in `sw.js` (currently `fretwork-v65`) on every release, or phones may keep the old copy.
+3. **Cache version:** bump `CACHE` in `sw.js` (currently `fretwork-v66`) on every release, or phones may keep the old copy.
 4. **Test it** in a phone-sized browser (Playwright, 390 px wide) with fakes for anything external. The test page needs a charset and viewport meta.
 5. **Push** `index.html`, `sw.js` and the changed `src/` files to `main`. Commit messages end with the Claude co-author and session lines.
 

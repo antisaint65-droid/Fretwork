@@ -1969,7 +1969,7 @@ function recFrame(){const s=spb();const c=ac();const b=recToBeat(recPos());
   if(b<REC.lastB-.75){TP.done=Math.max(0,idxAt(b-1e-6)+1);TP.parsed.events.forEach((e,i)=>{if(i>=TP.done){e.hit=false;e.miss=false;}});}REC.lastB=b;
   TP.t0=c.currentTime-b*s;TP.pos=Math.max(0,Math.min(TP.rh.total,b));
   if(TP.playing&&TP.secB!=null&&b>=TP.secB)recCmd("seek",Math.max(0,(beatToRec(TP.secA)-1.5)*1000));
-  const st=$("tpRecStat");if(st)st.textContent=(REC.playing?"Following ":"Paused in ")+(REC.src||"Spotify")+" · "+fmtDur(recPos())+(TP.tab&&TP.tab.syncAuto?" · lined up by song length":recPts().length>1?" · "+recPts().length+" sync points":recSynced()?" · synced":" · not synced yet")+(RF.on?" · keeping in sync":"");}
+  const st=$("tpRecStat");if(st)st.textContent="Tab "+fmtDur(TP.rh.total*s)+" · track "+(REC.dur?fmtDur(REC.dur):"?")+" · tab at "+fmtDur(Math.max(0,b)*s)+" · "+(REC.playing?"Following ":"Paused in ")+(REC.src||"Spotify")+" · "+fmtDur(recPos())+(TP.tab&&TP.tab.syncAuto?" · lined up by song length":recPts().length>1?" · "+recPts().length+" sync points":recSynced()?" · synced":" · not synced yet")+(RF.on?" · keeping in sync":"");}
 function recUI(){const on=REC.on;if(!on&&RF.on)recFollowStop();if($("tpRecFollow"))$("tpRecFollow").setAttribute("aria-pressed",RF.on?"true":"false");["hwRecE","hwRecL"].forEach(id=>{if($(id))$(id).hidden=!on;});$("tpRecChip").setAttribute("aria-pressed",on?"true":"false");$("tpRecRow").hidden=!on;$("hwRec").setAttribute("aria-pressed",on?"true":"false");}
 /* section loop: the part you're in */
 function loopSection(){if(TP.secB!=null){TP.secA=TP.secB=null;$("tpSecChip").hidden=true;toast("Loop off",1200);return;}const P=HW.prep;const b=TP.pos;let a=0,z=TP.rh.total,label="This section";
