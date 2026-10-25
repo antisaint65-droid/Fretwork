@@ -599,7 +599,10 @@ details.drop>.slist,details.drop>.dropbody{padding:0 10px 12px;display:grid;gap:
 .tour.hero .tnext{max-width:none}
 
 /* rhythm trainer */
-.rpat{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.rpat{display:grid;grid-template-columns:repeat(var(--n,8),1fr);gap:6px}
+.rpat.dense{gap:3px}.rpat.dense .rslot{border-radius:10px;aspect-ratio:1/2}.rpat.dense .arr{font-size:20px}.rpat.dense .cnt{font-size:10px}
+.rslot.beat{border-color:rgba(255,255,255,.28)}.rslot .arr.x{color:#FF9F0A}
+.rtgroup{display:grid;gap:8px}.rtgroup .cglbl{text-align:left}.rtwhy{font-size:13px;color:rgba(255,255,255,.62);margin:-2px 0 0}
 .rslot{aspect-ratio:1/1.5;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .15s,transform .1s,border-color .15s}
 .rslot.off{background:rgba(255,255,255,.035)}.rslot .arr{font:700 30px var(--sans);line-height:1;color:#fff}.rslot .cnt{font:600 13px var(--sans);color:rgba(255,255,255,.5)}
 .rslot.now{border-color:#fff;transform:scale(1.06);box-shadow:0 0 16px rgba(255,255,255,.25)}
@@ -1165,13 +1168,14 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
   <header class="shead"><button class="circ" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="stitle"><div class="eyebrow">Tools</div><div class="big">Rhythm Trainer</div></div><span></span></header>
   <div class="sbody">
     <p class="muted" style="margin:0">Strum along with the click. With the mic on, every strum is checked: green is on time, yellow is close, red is off.</p>
-    <div class="chiprow" id="rtChips"></div>
+    <div class="rtgroup"><div class="cglbl">Basics</div><div class="chiprow" id="rtChips" style="justify-content:flex-start"></div></div>
+    <div class="rtgroup"><div class="cglbl">Break the rut</div><div class="rtwhy">Stuck strumming the same way every song? These push you somewhere new: off-beats, muted chucks, sixteenths, shuffle and odd meters.</div><div class="chiprow" id="rtChips2" style="justify-content:flex-start"></div></div>
     <div class="rpat" id="rtPat"></div>
     <div class="small muted" id="rtTip"></div>
     <div class="rlive"><b id="rtLive">Ready</b><span class="small muted" id="rtBar"></span></div>
     <label class="row" style="flex-wrap:nowrap"><span class="small" style="min-width:64px">Speed</span><input type="range" id="rtBpm" min="50" max="140" value="70"><span class="mono small" id="rtBpmOut">70 BPM</span></label>
     <button class="btn cta" id="rtGo">Start</button>
-    <div class="row"><button class="chip" id="rtDrop" aria-pressed="false">Test my timing (clicks drop out)</button><button class="chip" id="rtCal">Calibrate</button></div>
+    <div class="row"><button class="chip" id="rtDrop" aria-pressed="false">Test my timing (clicks drop out)</button><button class="chip" id="rtBack" aria-pressed="false">Click on 2 and 4 only</button><button class="chip" id="rtLadder" aria-pressed="false">Speed ladder</button><button class="chip" id="rtCal">Calibrate</button></div>
     <div class="status" id="rtSum">Tip: tap Calibrate once so the app knows your phone's sound delay.</div>
     <div class="small muted" id="rtBest"></div>
   </div>
@@ -4099,23 +4103,42 @@ $("bkSave").addEventListener("click",()=>backupSave(false));$("bkRestore").addEv
 $("bkFile").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)backupRestore(f);});
 setTimeout(()=>{bkUI();if(labOk()&&Date.now()-(S.lastBackup||0)>864e5)backupSave(true);},4000);
 /* ---------- rhythm trainer: strum patterns with timing feedback ---------- */
+/* strum patterns: one bar each. sub = slots per beat (2 eighths, 3 triplets, 4 sixteenths).
+   D down, U up, X muted chuck (rest the strumming hand on the strings and strike), - keep the arm moving but miss the strings */
 const STRUMS=[
   {id:"q",name:"Quarter notes",p:"D-D-D-D-",tip:"One down strum on every click. Count 1, 2, 3, 4 out loud."},
   {id:"e",name:"Eighth notes",p:"DUDUDUDU",tip:"Down on the numbers, up on the \"ands\". Keep your arm moving down and up the whole time, like a pendulum."},
   {id:"of",name:"Old Faithful",p:"D-DU-UDU",tip:"The strum in thousands of songs. Keep your arm swinging on the empty spots too, just miss the strings."},
   {id:"pop",name:"Pop push",p:"D-DU-U-U",tip:"The ups land between the beats and push the song forward. Feel it, don't rush it."},
-  {id:"rock",name:"Rock drive",p:"DDDDDDDD",tip:"All downstrokes, eighth notes. This is how most punk and metal rhythm is played. Keep it tight and even."}];
-const RT={pat:STRUMS[0],bpm:70,on:false,t0:0,raf:0,timer:0,next:0,nextT:0,res:{},errs:[],extra:0,bars:8,lastE:0,eh:[],lastOn:0,cal:false,calErr:[],drop:false};
+  {id:"rock",name:"Rock drive",p:"DDDDDDDD",tip:"All downstrokes, eighth notes. This is how most punk and metal rhythm is played. Keep it tight and even."},
+  /* break the rut */
+  {id:"skank",rut:1,name:"Off-beat only",p:"-U-U-U-U",tip:"Reggae and ska: only the ups, never on the beat. Your arm still swings down on every number, it just misses. It feels backwards at first. That's the point."},
+  {id:"chuck",rut:1,name:"Muted chuck",p:"DUXUDUXU",tip:"On 2 and 4, rest the side of your strumming hand on the strings as you strike: a dry chuck like a snare drum (the orange ×). Funk, pop and acoustic rock all use it."},
+  {id:"funk",rut:1,sub:4,name:"Sixteenth funk",p:"D-XU-UD-XU-UDUXU",tip:"Sixteenth notes: count 1 e & a. Your hand moves twice as fast but stays relaxed, and only touches the strings where the arrows are. Start slow, around 60."},
+  {id:"gallop",rut:1,sub:4,name:"Gallop",p:"D-DUD-DUD-DUD-DU",tip:"The metal gallop: one long, two short, like a horse running. Mute lightly with your palm near the bridge. Keep the two short ones even."},
+  {id:"shuffle",rut:1,sub:3,name:"Shuffle",p:"D-UD-UD-UD-U",tip:"Blues and swing: each beat splits into three, and you play the first and the last. Long-short, long-short. Say \"hump-ty, dump-ty\"."},
+  {id:"waltz",rut:1,beats:3,name:"Waltz 3/4",p:"D-DUDU",tip:"Three beats to a bar. Count 1, 2, 3 and lean into the 1. It feels like it's missing a beat until it clicks."},
+  {id:"five",rut:1,beats:5,name:"Odd 5/4",p:"D-DUD-DU-U",tip:"Five beats to a bar, like \"Take Five\" and many prog songs. Count out loud: 1 2 3, 4 5. The bar ends where your 4/4 habit wants to keep going."},
+  {id:"mix",rut:1,name:"Mix it up",mix:["of","skank","chuck","pop"],p:"D-DU-UDU",tip:"The pattern changes every 2 bars: Old Faithful, off-beat, muted chuck, pop push. Read ahead and switch without stopping."}];
+const stSub=p=>p.sub||(p.p.length%3===0&&!p.beats&&p.p.length===12?3:2);
+const stBeats=p=>p.beats||Math.round(p.p.length/stSub(p));
+const RT={pat:STRUMS[0],bpm:70,on:false,t0:0,raf:0,timer:0,next:0,nextT:0,res:{},errs:[],extra:0,bars:8,lastE:0,eh:[],lastOn:0,cal:false,calErr:[],drop:false,back:false,ladder:false};
 const rtLat=()=>Number.isFinite(S.rhythmLat)?S.rhythmLat:.06;
-function rtBuild(){const box=$("rtPat");const p=RT.pat.p;box.innerHTML=[...p].map((c,i)=>'<div class="rslot'+(i%2?" off":"")+'" data-i="'+i+'"><span class="arr">'+(c==="D"?"↓":c==="U"?"↑":"")+'</span><span class="cnt">'+(i%2?"&":(i/2+1))+'</span></div>').join("");
-  $("rtTip").textContent=RT.pat.tip;$("rtBest").textContent=S.best["strum:"+RT.pat.id]?"Best on time: "+S.best["strum:"+RT.pat.id]+"%":"";
-  document.querySelectorAll("#rtChips .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===RT.pat.id?"true":"false"));}
-function rtSlotT(k){return RT.t0+k*(30/RT.bpm);} /* k = eighth-note index from the start */
-function rtSched(){const c=ac(),e8=30/RT.bpm;while(RT.nextT<c.currentTime+.12){const k=RT.next;const beat=k/2;const bar=Math.floor(beat/4);
-    if(k%2===0){const cnt=k<0;const silent=RT.drop&&!cnt&&bar%2===1;if(!silent)click(RT.nextT,beat%4===0||cnt&&k===-8);}RT.next++;RT.nextT=RT.t0+RT.next*e8;}}
-function rtStart(cal){const c=ac();RT.cal=!!cal;RT.on=true;RT.res={};RT.errs=[];RT.extra=0;RT.calErr=[];RT.eh=[];const e8=30/RT.bpm;RT.t0=c.currentTime+.2+8*e8;RT.next=-8;RT.nextT=RT.t0-8*e8;
+const rtN=()=>RT.pat.p.length,rtSub=()=>stSub(RT.pat),rtSD=()=>60/RT.bpm/rtSub();
+/* which pattern plays in a given bar ("Mix it up" changes every 2 bars) */
+function rtPatAt(bar){const p=RT.pat;if(!p.mix||bar<0)return p;const id=p.mix[Math.floor(bar/2)%p.mix.length];return STRUMS.find(s=>s.id===id)||p;}
+function rtCnt(i){const sub=rtSub(),b=Math.floor(i/sub)+1,r=i%sub;if(!r)return String(b);return sub===2?"&":sub===3?(r===1?"ta":"la"):["","e","&","a"][r];}
+function rtDraw(pat){const box=$("rtPat");const p=pat.p,sub=rtSub();box.style.setProperty("--n",p.length);box.classList.toggle("dense",p.length>10);
+  box.innerHTML=[...p].map((c,i)=>'<div class="rslot'+(i%sub?" off":" beat")+'" data-i="'+i+'"><span class="arr'+(c==="X"?" x":"")+'">'+(c==="D"?"↓":c==="U"?"↑":c==="X"?"×":"")+'</span><span class="cnt">'+rtCnt(i)+'</span></div>').join("");RT.shown=pat.id;}
+function rtBuild(){rtDraw(rtPatAt(0));$("rtTip").textContent=RT.pat.tip;$("rtBest").textContent=S.best["strum:"+RT.pat.id]?"Best on time: "+S.best["strum:"+RT.pat.id]+"%":"";
+  document.querySelectorAll("#rtChips .chip,#rtChips2 .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===RT.pat.id?"true":"false"));}
+function rtSlotT(k){return RT.t0+k*rtSD();} /* k = slot index from the start */
+function rtSched(){const c=ac(),sd=rtSD(),sub=rtSub(),n=rtN(),beats=stBeats(RT.pat);while(RT.nextT<c.currentTime+.12){const k=RT.next;const bar=Math.floor(k/n);
+    if(k%sub===0){const cnt=k<0;const bi=((k/sub)%beats+beats)%beats;const silent=!cnt&&((RT.drop&&bar%2===1)||(RT.back&&bi%2===0));if(!silent)click(RT.nextT,bi===0);}RT.next++;RT.nextT=RT.t0+RT.next*sd;}}
+function rtStart(cal){const c=ac();RT.cal=!!cal;RT.on=true;RT.res={};RT.errs=[];RT.extra=0;RT.calErr=[];RT.eh=[];const sd=rtSD(),n=rtN();RT.t0=c.currentTime+.2+n*sd;RT.next=-n;RT.nextT=RT.t0-n*sd;
+  if(cal&&rtSub()!==2){RT.pat=STRUMS[0];rtBuild();}
   clearInterval(RT.timer);RT.timer=setInterval(rtSched,25);rtSched();$("rtGo").textContent="Stop";$("rtSum").textContent=cal?"Strum down once on every click…":"Count-in…";needMic().then(ok=>{if(!ok)rtStop();});
-  cancelAnimationFrame(RT.raf);RT.raf=requestAnimationFrame(rtFrame);document.querySelectorAll(".rslot").forEach(e=>e.className=e.className.replace(/ (good|ok|bad|now|miss)/g,""));}
+  cancelAnimationFrame(RT.raf);RT.raf=requestAnimationFrame(rtFrame);rtDraw(rtPatAt(0));}
 function rtStop(done){RT.on=false;clearInterval(RT.timer);cancelAnimationFrame(RT.raf);$("rtGo").textContent="Start";document.querySelectorAll(".rslot.now").forEach(e=>e.classList.remove("now"));
   if(RT.cal){if(RT.calErr.length>=5){const m=RT.calErr.slice().sort((a,b)=>a-b)[Math.floor(RT.calErr.length/2)];S.rhythmLat=Math.max(0,Math.min(.4,rtLat()+m));save();$("rtSum").textContent="Calibrated. Your phone's delay is about "+Math.round(S.rhythmLat*1000)+" ms. Timing scores are now accurate.";}else $("rtSum").textContent="Didn't hear enough strums to calibrate. Strum a bit harder, close to the phone.";RT.cal=false;return;}
   if(!done)return;rtSummary();}
@@ -4123,27 +4146,35 @@ function rtSummary(){const want=Object.keys(RT.res).length,slots=rtWanted();cons
   const pct=slots?Math.round(100*good/slots):0;const avg=RT.errs.length?RT.errs.reduce((a,b)=>a+b,0)/RT.errs.length:0;
   let t=pct+"% right on time · "+ok+" close · "+(slots-want)+" missed"+(RT.extra?" · "+RT.extra+" extra":"")+". ";
   t+=RT.errs.length<4?"":Math.abs(avg)<.025?"Your timing is centered.":avg<0?"You're rushing about "+Math.round(-avg*1000)+" ms. Let the click lead.":"You're dragging about "+Math.round(avg*1000)+" ms. Get your arm moving a bit sooner.";
-  if(pct>=85&&RT.bpm<140)t+=" Great. Try "+(RT.bpm+10)+" BPM.";else if(pct<50&&RT.bpm>50)t+=" Try it slower, around "+(RT.bpm-10)+" BPM.";
-  $("rtSum").textContent=t;const k="strum:"+RT.pat.id;if(pct>(S.best[k]||0)){S.best[k]=pct;$("rtBest").textContent="New best on time: "+pct+"%";}save();logDay();}
-function rtWanted(){let n=0;for(let b=0;b<RT.bars;b++)for(let i=0;i<8;i++)if(RT.pat.p[i]!=="-")n++;return n;}
-function rtFrame(){if(!RT.on)return;const c=ac(),e8=30/RT.bpm;const k=Math.floor((c.currentTime-RT.t0)/e8+.5);const slot=((k%8)+8)%8;
+  const k="strum:"+RT.pat.id;if(pct>(S.best[k]||0))S.best[k]=pct;save();logDay();
+  /* speed ladder: a clean run moves you up 5 BPM and goes again */
+  if(RT.ladder&&pct>=85&&RT.bpm<160){RT.bpm+=5;$("rtBpm").value=String(Math.min(+$("rtBpm").max,RT.bpm));$("rtBpmOut").textContent=RT.bpm+" BPM";$("rtSum").textContent=t+" Clean! Up to "+RT.bpm+" BPM, next round in 3…";
+    setTimeout(()=>{if(!RT.on&&!$("s-strum").hidden)rtStart(false);},3000);}
+  else{if(RT.ladder&&pct<85)t+=" The ladder stops here: your top clean speed is "+RT.bpm+" BPM.";else if(pct>=85&&RT.bpm<140)t+=" Great. Try "+(RT.bpm+10)+" BPM.";else if(pct<50&&RT.bpm>50)t+=" Try it slower, around "+(RT.bpm-10)+" BPM.";$("rtSum").textContent=t;}
+  $("rtBest").textContent="Best on time: "+(S.best[k]||0)+"%";}
+function rtWanted(){let n=0;for(let b=0;b<RT.bars;b++){const p=rtPatAt(b).p;for(let i=0;i<p.length;i++)if(p[i]!=="-")n++;}return n;}
+function rtFrame(){if(!RT.on)return;const c=ac(),sd=rtSD(),n=rtN();const k=Math.floor((c.currentTime-RT.t0)/sd+.5);const slot=((k%n)+n)%n;const bar=Math.floor(k/n);
+  const pa=rtPatAt(Math.max(0,bar));if(RT.shown!==pa.id){rtDraw(pa);if(RT.pat.mix)$("rtTip").textContent="Now: "+pa.name;}
   document.querySelectorAll(".rslot").forEach((el,i)=>el.classList.toggle("now",k>=0&&i===slot));
-  if(!RT.cal&&k>=0)$("rtBar").textContent="Bar "+Math.min(RT.bars,Math.floor(k/8)+1)+" of "+RT.bars+(RT.drop?" · clicks drop out every other bar":"");else if(k<0)$("rtBar").textContent="Get ready: "+Math.ceil(-k/2);
-  /* onset: a sudden jump in loudness from the mic */
+  if(!RT.cal&&k>=0)$("rtBar").textContent="Bar "+Math.min(RT.bars,bar+1)+" of "+RT.bars+(RT.drop?" · clicks drop out every other bar":RT.back?" · click on 2 and 4":"");else if(k<0)$("rtBar").textContent="Get ready: "+Math.ceil(-k/rtSub());
   if(Mic.on&&Mic.an){const N=Mic.td.length;Mic.an.getFloatTimeDomainData(Mic.td);let e=0;for(let i=N-512;i<N;i++)e+=Mic.td[i]*Mic.td[i];e=Math.sqrt(e/512);
     const base=RT.eh.length?RT.eh.reduce((a,b)=>a+b,0)/RT.eh.length:e;RT.eh.push(e);if(RT.eh.length>10)RT.eh.shift();
-    if(e>GATE*2.5&&e>base*2.2&&c.currentTime-RT.lastOn>.11){RT.lastOn=c.currentTime;rtOnset(c.currentTime-512/c.sampleRate/2-rtLat());}}
-  const end=RT.cal?8*2:RT.bars*8;if(k>=end+1){rtStop(true);return;}RT.raf=requestAnimationFrame(rtFrame);}
-function rtOnset(t){const e8=30/RT.bpm;const k=Math.round((t-RT.t0)/e8);if(k<0)return;const err=t-rtSlotT(k);
-  if(RT.cal){const kq=Math.round((t-RT.t0)/(2*e8));const eq=t-rtSlotT(kq*2);if(kq>=0&&Math.abs(eq)<.25)RT.calErr.push(eq);return;}if(k>=RT.bars*8)return;const i=k%8;const el=document.querySelector('.rslot[data-i="'+i+'"]');
-  if(RT.pat.p[i]==="-"||Math.abs(err)>.15){RT.extra++;if(el){el.classList.remove("good","ok","bad");void el.offsetWidth;el.classList.add("bad");}return;}
+    if(e>GATE*2.5&&e>base*2.2&&c.currentTime-RT.lastOn>Math.min(.11,sd*.6)){RT.lastOn=c.currentTime;rtOnset(c.currentTime-512/c.sampleRate/2-rtLat());}}
+  const end=RT.cal?2*n:RT.bars*n;if(k>=end+1){rtStop(true);return;}RT.raf=requestAnimationFrame(rtFrame);}
+function rtOnset(t){const sd=rtSD(),n=rtN(),sub=rtSub();const k=Math.round((t-RT.t0)/sd);if(k<0)return;const err=t-rtSlotT(k);
+  if(RT.cal){const kq=Math.round((t-RT.t0)/(sub*sd));const eq=t-rtSlotT(kq*sub);if(kq>=0&&Math.abs(eq)<.25)RT.calErr.push(eq);return;}if(k>=RT.bars*n)return;const i=k%n;const p=rtPatAt(Math.floor(k/n)).p;const el=document.querySelector('.rslot[data-i="'+i+'"]');
+  const tol=Math.min(.15,sd*.5);if(p[i]==="-"||Math.abs(err)>tol){RT.extra++;if(el){el.classList.remove("good","ok","bad");void el.offsetWidth;el.classList.add("bad");}return;}
   if(RT.res[k])return;RT.res[k]=err;RT.errs.push(err);const a=Math.abs(err);if(el){el.classList.remove("good","ok","bad");void el.offsetWidth;el.classList.add(a<=.05?"good":a<=.1?"ok":"bad");}
   $("rtLive").textContent=a<=.05?"On time":err<0?Math.round(-err*1000)+" ms early":Math.round(err*1000)+" ms late";}
-$("rtChips").innerHTML=STRUMS.map(s=>'<button class="chip" data-id="'+s.id+'">'+esc(s.name)+'</button>').join("");
-document.querySelectorAll("#rtChips .chip").forEach(b=>b.addEventListener("click",()=>{if(RT.on)rtStop();RT.pat=STRUMS.find(s=>s.id===b.dataset.id);rtBuild();}));
+const rtChip=s=>'<button class="chip" data-id="'+s.id+'">'+esc(s.name)+'</button>';
+$("rtChips").innerHTML=STRUMS.filter(s=>!s.rut).map(rtChip).join("");$("rtChips2").innerHTML=STRUMS.filter(s=>s.rut).map(rtChip).join("");
+document.querySelectorAll("#rtChips .chip,#rtChips2 .chip").forEach(b=>b.addEventListener("click",()=>{if(RT.on)rtStop();RT.pat=STRUMS.find(s=>s.id===b.dataset.id);
+  if(RT.pat.sub===4&&RT.bpm>80){RT.bpm=60;$("rtBpm").value="60";$("rtBpmOut").textContent="60 BPM";}rtBuild();}));
 $("rtBpm").addEventListener("input",e=>{RT.bpm=+e.target.value;$("rtBpmOut").textContent=RT.bpm+" BPM";});
 $("rtGo").addEventListener("click",()=>RT.on?rtStop():rtStart(false));$("rtCal").addEventListener("click",()=>{if(RT.on)rtStop();RT.bpm=Math.max(60,Math.min(90,RT.bpm));rtStart(true);});
-$("rtDrop").addEventListener("click",()=>{RT.drop=!RT.drop;$("rtDrop").setAttribute("aria-pressed",RT.drop?"true":"false");});
+$("rtDrop").addEventListener("click",()=>{RT.drop=!RT.drop;if(RT.drop)RT.back=false;$("rtDrop").setAttribute("aria-pressed",RT.drop?"true":"false");$("rtBack").setAttribute("aria-pressed",RT.back?"true":"false");});
+$("rtBack").addEventListener("click",()=>{RT.back=!RT.back;if(RT.back)RT.drop=false;$("rtBack").setAttribute("aria-pressed",RT.back?"true":"false");$("rtDrop").setAttribute("aria-pressed",RT.drop?"true":"false");});
+$("rtLadder").addEventListener("click",()=>{RT.ladder=!RT.ladder;$("rtLadder").setAttribute("aria-pressed",RT.ladder?"true":"false");toast(RT.ladder?"Speed ladder on: every clean run (85%+) goes up 5 BPM":"Speed ladder off",2500);});
 onClose["s-strum"]=()=>rtStop();rtBuild();
 /* ---------- practice time, daily plan and progress ---------- */
 S.mins=S.mins||{};

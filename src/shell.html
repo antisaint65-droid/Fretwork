@@ -588,7 +588,10 @@ details.drop>.slist,details.drop>.dropbody{padding:0 10px 12px;display:grid;gap:
 .tour.hero .tnext{max-width:none}
 
 /* rhythm trainer */
-.rpat{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.rpat{display:grid;grid-template-columns:repeat(var(--n,8),1fr);gap:6px}
+.rpat.dense{gap:3px}.rpat.dense .rslot{border-radius:10px;aspect-ratio:1/2}.rpat.dense .arr{font-size:20px}.rpat.dense .cnt{font-size:10px}
+.rslot.beat{border-color:rgba(255,255,255,.28)}.rslot .arr.x{color:#FF9F0A}
+.rtgroup{display:grid;gap:8px}.rtgroup .cglbl{text-align:left}.rtwhy{font-size:13px;color:rgba(255,255,255,.62);margin:-2px 0 0}
 .rslot{aspect-ratio:1/1.5;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .15s,transform .1s,border-color .15s}
 .rslot.off{background:rgba(255,255,255,.035)}.rslot .arr{font:700 30px var(--sans);line-height:1;color:#fff}.rslot .cnt{font:600 13px var(--sans);color:rgba(255,255,255,.5)}
 .rslot.now{border-color:#fff;transform:scale(1.06);box-shadow:0 0 16px rgba(255,255,255,.25)}
@@ -1151,13 +1154,14 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
   <header class="shead"><button class="circ" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="stitle"><div class="eyebrow">Tools</div><div class="big">Rhythm Trainer</div></div><span></span></header>
   <div class="sbody">
     <p class="muted" style="margin:0">Strum along with the click. With the mic on, every strum is checked: green is on time, yellow is close, red is off.</p>
-    <div class="chiprow" id="rtChips"></div>
+    <div class="rtgroup"><div class="cglbl">Basics</div><div class="chiprow" id="rtChips" style="justify-content:flex-start"></div></div>
+    <div class="rtgroup"><div class="cglbl">Break the rut</div><div class="rtwhy">Stuck strumming the same way every song? These push you somewhere new: off-beats, muted chucks, sixteenths, shuffle and odd meters.</div><div class="chiprow" id="rtChips2" style="justify-content:flex-start"></div></div>
     <div class="rpat" id="rtPat"></div>
     <div class="small muted" id="rtTip"></div>
     <div class="rlive"><b id="rtLive">Ready</b><span class="small muted" id="rtBar"></span></div>
     <label class="row" style="flex-wrap:nowrap"><span class="small" style="min-width:64px">Speed</span><input type="range" id="rtBpm" min="50" max="140" value="70"><span class="mono small" id="rtBpmOut">70 BPM</span></label>
     <button class="btn cta" id="rtGo">Start</button>
-    <div class="row"><button class="chip" id="rtDrop" aria-pressed="false">Test my timing (clicks drop out)</button><button class="chip" id="rtCal">Calibrate</button></div>
+    <div class="row"><button class="chip" id="rtDrop" aria-pressed="false">Test my timing (clicks drop out)</button><button class="chip" id="rtBack" aria-pressed="false">Click on 2 and 4 only</button><button class="chip" id="rtLadder" aria-pressed="false">Speed ladder</button><button class="chip" id="rtCal">Calibrate</button></div>
     <div class="status" id="rtSum">Tip: tap Calibrate once so the app knows your phone's sound delay.</div>
     <div class="small muted" id="rtBest"></div>
   </div>
