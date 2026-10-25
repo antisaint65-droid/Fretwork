@@ -4356,12 +4356,15 @@ class AIErr extends Error{constructor(m,k){super(m);this.kind=k;}}
 async function gem(id,parts,o){o=o||{};const F=AIF.find(f=>f.id===id);if(!aiOn(id))throw new AIErr("off","off");if(aiUse(id)>=F.lim)throw new AIErr("You've used today's "+F.n.toLowerCase()+" ("+F.lim+"). It resets tomorrow.","limit");
   const a=aiS();const model=a.models[o.model||F.m]||a.models.flash;const body={contents:(o.history||[]).concat([{role:"user",parts}]),generationConfig:{temperature:o.temp==null?.6:o.temp,maxOutputTokens:o.max||600}};
   if(o.system)body.systemInstruction={parts:[{text:o.system}]};if(o.json&&!F.search)body.generationConfig.responseMimeType="application/json";if(F.search&&o.search!==false)body.tools=[{google_search:{}}];
-  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),o.timeout||45000);let r;
-  try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":a.key},body:JSON.stringify(body),signal:ctl.signal});}
-  catch(e){throw new AIErr(e.name==="AbortError"?"Gemini took too long. Try again.":"Couldn't reach Gemini. Check your internet.","net");}finally{clearTimeout(tm);}
+  /* Google's servers are often briefly overloaded on free keys: retry a couple of times, then try the other model */
+  const other=model===a.models.flash?a.models.lite:a.models.flash;const plan=[model,model,other&&other!==model?other:model];let r,lastSt=0;
+  for(let k=0;k<plan.length;k++){if(k)await sleep(k===1?1500:4000);const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),o.timeout||45000);
+    try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+plan[k]+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":a.key},body:JSON.stringify(body),signal:ctl.signal});}
+    catch(e){if(k<plan.length-1&&e.name!=="AbortError")continue;throw new AIErr(e.name==="AbortError"?"Gemini took too long. Try again.":"Couldn't reach Gemini. Check your internet.","net");}finally{clearTimeout(tm);}
+    lastSt=r.status;if(![500,502,503,504].includes(r.status))break;}
   if(r.status===429)throw new AIErr("Your free Gemini limit is used up for now. It resets soon, usually by tomorrow.","quota");
   if(r.status===400||r.status===401||r.status===403){const t=await r.text().catch(()=>"");if(r.status===401||/API key|API_KEY|permission|credential/i.test(t))throw new AIErr("Gemini didn't accept your key. Link it again in AI Teacher settings.","key");throw new AIErr("Gemini couldn't handle that request.","bad");}
-  if(!r.ok)throw new AIErr("Gemini had a problem ("+r.status+"). Try again in a minute.","err");
+  if(!r.ok)throw new AIErr(r.status===503?"Google's Gemini servers are busy right now (tried 3 times). Try again in a few minutes.":"Gemini had a problem ("+r.status+"). Try again in a minute.","err");
   const j=await r.json();const txt=((j.candidates||[])[0]||{}).content;const out=txt&&txt.parts?txt.parts.map(p=>p.text||"").join("").trim():"";if(!out)throw new AIErr("Gemini didn't answer that one.","empty");aiUse(id,true);aiUI(true);
   if(o.json){const m=out.replace(/^```(?:json)?\s*/i,"").replace(/```\s*$/,"");const s0=m.indexOf("{"),s1=m.lastIndexOf("}");try{return JSON.parse(m.slice(s0,s1+1));}catch(e){throw new AIErr("Gemini's answer came back garbled. Try again.","parse");}}return out;}
 function aiCtx(){const ni=nextLessonIdx();const L=ni>=0?LESSONS[ni]:null;const done=LESSONS.filter((_,i)=>S.done[i]).length;
@@ -4589,7 +4592,7 @@ async function gemSync(){if(!TP.tab||!TP.parsed||!TP.parsed.events.length)return
       "1) List the sung words you hear, with the second in the clip where each line starts (just the first few words of each line).\n"+
       "2) Work out the moment in the TAB TIMELINE that matches the START of the clip. Use the lyrics first if any are sung, then the riff, section and note pattern. Riffs repeat, so use everything to pick the right repeat.\n"+
       "Reply with ONLY JSON: {\"tab_time_at_clip_start\": seconds or null, \"confidence\": 0 to 1, \"heard\": [{\"t\": seconds into clip, \"words\": \"first few words\"}], \"where\": \"short description, like second verse or main riff\"}";
-    const j=await gem("sync",[{text:prompt},await wavPart(blob,SEC+1)],{json:true,max:700,temp:.1,timeout:60000,system:"You line up guitar tabs with recordings. Be precise about times. Never write out full song lyrics; a few words per line is enough."});
+    const j=await gem("sync",[{text:prompt},await wavPart(blob,SEC+1)],{json:true,max:3000,temp:.1,timeout:60000,system:"You line up guitar tabs with recordings. Be precise about times. Never write out full song lyrics; a few words per line is enough."});
     /* sung lines are the most precise anchor: every match gives an estimate of where the clip started in the tab */
     let est=Number.isFinite(+j.tab_time_at_clip_start)?+j.tab_time_at_clip_start:null;const conf=+j.confidence||0;const ests=[];
     (j.heard||[]).forEach(h=>{const cands=gsMatchLine(h.words,tl.lyr);if(!cands.length||!Number.isFinite(+h.t))return;
