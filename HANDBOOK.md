@@ -1,6 +1,6 @@
 # Fretwork Handbook
 
-Oct 24, 2026 · Shaun
+Oct 25, 2026 · Shaun
 
 ## What Fretwork is and the ground rules
 
@@ -105,25 +105,57 @@ The home screen is a swipeable deck of cards: Today, Find a tab, Song Master, Tu
 
 ## Handoff: where things stand (Oct 25, 2026)
 
-Read this first if you're picking up Fretwork in a new chat or with another assistant.
+Read this first if you're picking up Fretwork in a new chat, or if you're another assistant (Gemini, for example) filling in while Claude is unavailable until about Wednesday, Oct 28.
 
-**Shipped on Oct 24 and 25** (cache `fretwork-v72`, APK rebuilt):
-- **Tidier app.** Duplicate lab tabs are cleaned up (one per song name, the last one fetched wins). Song settings are grouped into Play, Sound, Teacher and More, and the album art toggle is gone.
-- **New Song Master highway** (`hwDraw` in `app.part.js`, helpers prefixed `h3`/`P3`). Rocksmith-style 3D: an angled camera on critically damped springs (`spring3`) that re-aims only when notes leave the fret window, a narrow lane, metal fret posts that glow around the next note and crackle when it lands, tilting glass gems, and fiery haze that builds with song progress and moves at the tempo (drawn at 1/3 resolution for speed). The design preview is the "Fretwork 3D Highway" artifact.
-- **YouTube replaced Spotify.** Search uses each user's free YouTube Data API key (Profile > YouTube). In the APK the song plays in the YouTube app (native `ytApp`; Premium means no ads) and the tab follows its media session. On the web it uses YouTube's embedded player as an uncovered stage screen. Spotify code is switched off, not deleted.
-- **Sync tools.** Sync with Gemini (gold sparkle) and the retry logic for every Gemini call.
+### For a new assistant: how to work with Shaun
 
-**Open problem: tab to recording sync.** Iron Man (Guitar Pro tab, 5:51; official audio 5:55) still doesn't line up reliably. Following works, but the matchers look at short windows, and a repeated riff fools them.
+- Follow the ground rules at the top of this file, every time: free, phone-only, keys never in chat, the lab repo stays private, premium feel, plain words.
+- Shaun has no computer. Every step you ask him to do must work on an Android phone (Galaxy S24 Ultra, Android 16). Give short numbered steps.
+- Work in small steps. Test each one before shipping. Tell him plainly what changed and what to try.
+- **Before any visual redesign** (the highway, new screens), make a stand-alone preview first and get his okay. He likes to see it before it goes in the app.
+- When you finish something, **add a dated note under "Change log for the next assistant" below**: what changed, where in the code, and anything left unfinished. That's how the next assistant (or Claude on Wednesday) knows what happened.
+- Shaun may switch between assistants. Never have two working on the repo at the same time. Pull the latest `main` before starting.
 
-**Learning run: BUILT Oct 25 (v71), needs a real-song test.** It's the "Learn the timing" button in the following panel (`lrToggle`, `lrSolve`, `lrFinish`). It collects mic chroma for the whole song, runs subsequence DTW in 0.2 s bins against the tab's chroma grid, and saves a sync point about every 4 s (`syncLearn`). In a synthetic test with a heavily repeated riff, played 4% fast and starting mid-song, it picked the right repeat to within 0.1 s, in 29 ms. If Iron Man still fails, try multiscale DTW or other step weights, or use the guitar-only part. The original plan:
-1. While following, collect chroma frames from the mic for the whole song (`chromaFrame`, as `recFollowStep` already does).
-2. Build the tab's chroma grid (`recGrid`).
-3. Run a full-song DTW, multiscale for speed, following the method of the MIT-licensed Sync Toolbox from AudioLabs Erlangen.
-4. Turn the path into sync points (`recSavePts`), roughly one per bar. Save it on the tab so later plays need no listening.
+### How to build and ship (summary)
 
-Later, as an optional stronger second pass: run Sync Toolbox itself in the lab on recordings the lab already has.
+1. Edit `src/shell.html` (markup and CSS) or `src/app.part.js` (the app), then run `python3 src/build.py` to rebuild `index.html`.
+2. Bump `CACHE` in `sw.js` (now `fretwork-v72`), or phones keep the old version.
+3. Check the built page's scripts parse, and test at 390 px wide (Playwright works well).
+4. Push `index.html`, `sw.js` and the changed `src/` files to `main`. GitHub Pages updates in about a minute, and the APK picks it up on its next launch.
+5. Android code changes (`android.zip`) go to the `apk-test` branch first. Merge to `main` only after that build passes; `main` publishes the APK release.
 
-**How to work on it:** edit `src/` and run `python3 src/build.py`. Bump `CACHE` in `sw.js`, test at 390 px with Playwright, and push `main`. Android changes go to `apk-test` first. Every change to a highway or design gets an artifact preview before it ships.
+Code tips: `app.part.js` is about 430 KB of compact JavaScript, so search it with grep rather than reading it top to bottom. Useful names:
+- **Highway:** `hwDraw`, `h3*`, `P3`, `spring3`
+- **Recording sync:** `REC`, `recPoll`, `recToBeat`, `recSavePts`, `recAutoMap`, `recSanity`
+- **YouTube:** `YT2`, `ytSearch`, `ytShow`, `ytAppMode`, `ytAppPoll`
+- **Gemini:** `gem`, `AIF`, `gemSync`
+- **Learn the timing:** `lrToggle`, `lrSolve`, `lrFinish`
+- **Rhythm Trainer:** `STRUMS`, `RT`, `rt*`
+
+Note that `YTR` is the old YouTube-recording object for the lab. It was renamed from `YT` so YouTube's own player script can load; don't reintroduce a global `YT`.
+
+### What's live now (v72, APK rebuilt Oct 25)
+
+- **Tidier app:** lab tabs are de-duplicated (one per song name, the last one fetched wins). Song settings are grouped into Play, Sound, Teacher and More.
+- **Rocksmith-style 3D highway** in Song Master: an angled camera on smooth springs, a narrow lane, metal fret posts that glow around the next note and crackle on a hit, tilting glass gems, and haze that builds over the song and moves at its tempo. The design preview is the "Fretwork 3D Highway" artifact.
+- **YouTube replaced Spotify.** Each user links a free YouTube Data API key in Profile > YouTube. Shaun has done this. The Search button on the song bar finds videos, with "Artist - Topic" album audio listed first.
+  - **APK:** the video plays in the YouTube app (Shaun has Premium, so no ads), Fretwork comes back to the front, and the tab follows YouTube's media session.
+  - **Web:** YouTube's embedded player is shown as an uncovered "stage screen". YouTube's rules say it must never be covered or hidden and must be at least 200 x 200.
+  - Spotify code is switched off, not deleted.
+- **Sync tools while following:** tap the start, Auto-align, Sync with Gemini (gold sparkle), Sooner and Later, double-tap the highway, and **Learn the timing**.
+- **Rhythm Trainer "Break the rut":** off-beat only, muted chuck, sixteenth funk, gallop, shuffle, waltz 3/4, odd 5/4 and Mix it up. Plus "click on 2 and 4 only" and a speed ladder.
+
+### Open problems and what to do next, in order
+
+1. **Test "Learn the timing" on Iron Man with Shaun.** It's the whole-song DTW alignment. The setup: the Black Sabbath - Topic "Iron Man (2012 - Remaster)" video, played out loud, following from the start, then tap "Learn the timing" in the Following the recording panel and let the song play to the end. It passed a synthetic test (right repeat, within 0.1 s) but hasn't been tried on a real song. If it fails:
+   - Ask him for a screen recording with media sound.
+   - Check whether `lrSolve`'s score is above 0.55; if so, it's rejecting the match.
+   - Try a finer `LRSTEP`, a lower `pen`, or multiscale DTW, following the MIT-licensed Sync Toolbox from AudioLabs Erlangen.
+2. **Confirm the YouTube-app flow on his phone:** search, pick, YouTube opens, Fretwork comes back, the tab follows, and the bar's play, pause and skip buttons control YouTube.
+3. **Ideas he liked but not built yet:** Rhythm Trainer exercises could become lessons in the lesson modules. The to-do list below still applies (relay for friends, USB guitar interface, pedals and so on). He said to hold those for now.
+
+### Change log for the next assistant
+- Oct 25 (Claude): wrote this handoff. Nothing is half-finished. Everything above is pushed and live.
 
 ## To-do and ideas for later
 
