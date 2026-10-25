@@ -103,6 +103,28 @@ The home screen is a swipeable deck of cards: Today, Find a tab, Song Master, Tu
 - Test pages need a charset and viewport meta. The workspace can't reach PyPI, so heavy libraries are tested on GitHub's machines.
 - Long chats lose track. Use one chat per feature, starting from this handbook.
 
+## Handoff: where things stand (Oct 25, 2026)
+
+Read this first if you're picking up Fretwork in a new chat or with another assistant.
+
+**Shipped on Oct 24 and 25** (cache `fretwork-v70`, APK rebuilt):
+- **Tidier app.** Duplicate lab tabs are cleaned up (one per song name, the last one fetched wins). Song settings are grouped into Play, Sound, Teacher and More, and the album art toggle is gone.
+- **New Song Master highway** (`hwDraw` in `app.part.js`, helpers prefixed `h3`/`P3`). Rocksmith-style 3D: an angled camera on critically damped springs (`spring3`) that re-aims only when notes leave the fret window, a narrow lane, metal fret posts that glow around the next note and crackle when it lands, tilting glass gems, and fiery haze that builds with song progress and moves at the tempo (drawn at 1/3 resolution for speed). The design preview is the "Fretwork 3D Highway" artifact.
+- **YouTube replaced Spotify.** Search uses each user's free YouTube Data API key (Profile > YouTube). In the APK the song plays in the YouTube app (native `ytApp`; Premium means no ads) and the tab follows its media session. On the web it uses YouTube's embedded player as an uncovered stage screen. Spotify code is switched off, not deleted.
+- **Sync tools.** Sync with Gemini (gold sparkle) and the retry logic for every Gemini call.
+
+**Open problem: tab to recording sync.** Iron Man (Guitar Pro tab, 5:51; official audio 5:55) still doesn't line up reliably. Following works, but the matchers look at short windows, and a repeated riff fools them.
+
+**Next step (agreed): a "learning run" using dynamic time warping, built on the phone.**
+1. While following, collect chroma frames from the mic for the whole song (`chromaFrame`, as `recFollowStep` already does).
+2. Build the tab's chroma grid (`recGrid`).
+3. Run a full-song DTW, multiscale for speed, following the method of the MIT-licensed Sync Toolbox from AudioLabs Erlangen.
+4. Turn the path into sync points (`recSavePts`), roughly one per bar. Save it on the tab so later plays need no listening.
+
+Later, as an optional stronger second pass: run Sync Toolbox itself in the lab on recordings the lab already has.
+
+**How to work on it:** edit `src/` and run `python3 src/build.py`. Bump `CACHE` in `sw.js`, test at 390 px with Playwright, and push `main`. Android changes go to `apk-test` first. Every change to a highway or design gets an artifact preview before it ships.
+
 ## To-do and ideas for later
 
 - [ ] **Cloudflare relay for friends.** Shaun regenerates his fine-grained GitHub token (fretwork-lab only: Contents read and write, Actions read), follows the setup page, and sends the `.workers.dev` link. Then set `LAB_RELAY` in `app.part.js` and ship.
