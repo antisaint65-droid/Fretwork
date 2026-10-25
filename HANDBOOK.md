@@ -35,7 +35,7 @@ The app is one HTML page assembled from four source parts, then pushed to the Fr
 
 1. **Source parts:** `shell.html` (markup and CSS), `app.part.js` (the app), `theory.part.js` (music theory), `gp.part.js` (Guitar Pro reader). They live in the Fretwork repo under `src/`, with the relay worker in `src/relay/`. The Android project is inside `android.zip`.
 2. **Build:** run `python3 src/build.py` from the repo root. It joins the parts into `index.html`, keeping the current page's head.
-3. **Cache version:** bump `CACHE` in `sw.js` (currently `fretwork-v70`) on every release, or phones may keep the old copy.
+3. **Cache version:** bump `CACHE` in `sw.js` (currently `fretwork-v71`) on every release, or phones may keep the old copy.
 4. **Test it** in a phone-sized browser (Playwright, 390 px wide) with fakes for anything external. The test page needs a charset and viewport meta.
 5. **Push** `index.html`, `sw.js` and the changed `src/` files to `main`. Commit messages end with the Claude co-author and session lines.
 
@@ -107,7 +107,7 @@ The home screen is a swipeable deck of cards: Today, Find a tab, Song Master, Tu
 
 Read this first if you're picking up Fretwork in a new chat or with another assistant.
 
-**Shipped on Oct 24 and 25** (cache `fretwork-v70`, APK rebuilt):
+**Shipped on Oct 24 and 25** (cache `fretwork-v71`, APK rebuilt):
 - **Tidier app.** Duplicate lab tabs are cleaned up (one per song name, the last one fetched wins). Song settings are grouped into Play, Sound, Teacher and More, and the album art toggle is gone.
 - **New Song Master highway** (`hwDraw` in `app.part.js`, helpers prefixed `h3`/`P3`). Rocksmith-style 3D: an angled camera on critically damped springs (`spring3`) that re-aims only when notes leave the fret window, a narrow lane, metal fret posts that glow around the next note and crackle when it lands, tilting glass gems, and fiery haze that builds with song progress and moves at the tempo (drawn at 1/3 resolution for speed). The design preview is the "Fretwork 3D Highway" artifact.
 - **YouTube replaced Spotify.** Search uses each user's free YouTube Data API key (Profile > YouTube). In the APK the song plays in the YouTube app (native `ytApp`; Premium means no ads) and the tab follows its media session. On the web it uses YouTube's embedded player as an uncovered stage screen. Spotify code is switched off, not deleted.

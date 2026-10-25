@@ -1112,7 +1112,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
       </div>
       <div class="tvrow" id="tpRecRow" hidden>
         <div class="small"><b>Following the recording</b></div><div class="tiny muted" id="tpRecStat"></div>
-        <div class="row"><button class="btn small" id="tpRecGem">Sync with Gemini</button><button class="btn small ghost" id="tpRecTap">Tap when the guitar starts</button><button class="btn small ghost" id="tpRecAuto">Auto-align</button></div>
+        <div class="row"><button class="btn small" id="tpRecGem">Sync with Gemini</button><button class="btn small ghost" id="tpRecTap">Tap when the guitar starts</button><button class="btn small ghost" id="tpRecAuto">Auto-align</button><button class="btn small" id="tpRecLearn">Learn the timing</button></div>
         <div class="small" style="margin-top:4px">Move the notes</div>
         <div class="row"><button class="chip" id="tpRecM1">1 s sooner</button><button class="chip" id="tpRecM01">A bit sooner</button><button class="chip" id="tpRecP01">A bit later</button><button class="chip" id="tpRecP1">1 s later</button></div>
         <div class="row"><button class="chip" id="tpRecFollow" aria-pressed="false">Keep in sync</button><button class="chip" id="tpRecReset">Start over</button></div>
@@ -3835,6 +3835,38 @@ async function recAutoAlign(){if(REC.align)return;if(!REC.playing){toast("Play t
     if(r.best-r.mean>=.1){btn.textContent="Auto-align";recAddPt(tm,base(tm-r.d),true);toast("Aligned with the recording",1800);return;}}
   else{btn.textContent="Auto-align";recAddPt(tm,recToBeat(tm-r.d));toast("Aligned with the recording",1800);return;}
   btn.textContent="Auto-align";toast("Couldn't match it. Turn the volume up, or tap when the guitar comes in.",4500);}
+/* ---------- Learn the timing: listen to the whole song once, then line up the entire tab in order (dynamic time warping).
+   Matching the whole song start to finish means a repeated riff can't be matched to the wrong repeat. ---------- */
+const LR={on:false,frames:[],sub:null,timer:0};const LRSTEP=.2;
+function lrTabFrames(){const g=recGrid(),k=Math.round(LRSTEP/g.step),n=Math.floor(g.N/k),F=[];
+  for(let i=0;i<n;i++){const v=new Float32Array(12);for(let a=0;a<k;a++){const o=(i*k+a)*12;for(let c=0;c<12;c++)v[c]+=g.G[o+c];}let m=0;for(let c=0;c<12;c++)m+=v[c]*v[c];m=Math.sqrt(m);if(m)for(let c=0;c<12;c++)v[c]/=m;F.push(m?v:null);}
+  return {F,s:g.s};}
+/* audio frames into 0.2 s bins; quiet bins are dropped but keep their times */
+function lrAudioFrames(frames){const bins=new Map();frames.forEach(f=>{const b=Math.floor(f.t/LRSTEP);let v=bins.get(b);if(!v){v=new Float32Array(12);bins.set(b,v);}for(let c=0;c<12;c++)v[c]+=f.c[c];});
+  const keys=[...bins.keys()].sort((a,b)=>a-b),A=[],T=[];keys.forEach(b=>{const v=bins.get(b);let m=0;for(let c=0;c<12;c++)m+=v[c]*v[c];m=Math.sqrt(m);if(!m)return;for(let c=0;c<12;c++)v[c]/=m;A.push(v);T.push((b+.5)*LRSTEP);});return {A,T};}
+/* subsequence DTW: the recording (rows) must be matched in order, but may start and end anywhere in the tab (columns) */
+function lrSolve(A,F){const R=A.length,C=F.length;if(R<20||C<20)return null;const dir=new Uint8Array(R*C);let prev=new Float32Array(C),cur=new Float32Array(C);const pen=.15;
+  const cost=(i,j)=>{const f=F[j];if(!f)return .6;let d=0;const a=A[i];for(let c=0;c<12;c++)d+=a[c]*f[c];return 1-d;};
+  for(let j=0;j<C;j++)prev[j]=cost(0,j);
+  for(let i=1;i<R;i++){for(let j=0;j<C;j++){const c=cost(i,j);let best=prev[j]+c+pen,d=1;if(j>0){const dg=prev[j-1]+c;if(dg<=best){best=dg;d=0;}const hz=cur[j-1]+c+pen;if(hz<best){best=hz;d=2;}}cur[j]=best;dir[i*C+j]=d;}const t=prev;prev=cur;cur=t;}
+  let j=0,bv=Infinity;for(let k=0;k<C;k++)if(prev[k]<bv){bv=prev[k];j=k;}
+  const path=new Int32Array(R);let i=R-1;while(i>=0){path[i]=j;const d=dir[i*C+j];if(i===0)break;if(d===0){i--;j--;}else if(d===1)i--;else j--;if(j<0)j=0;}
+  return {path,score:bv/R};}
+function lrFinish(){if(!LR.on)return;LR.on=false;clearInterval(LR.timer);if(LR.sub)Mic.subs.delete(LR.sub);const btn=$("tpRecLearn");if(btn)btn.textContent="Learn the timing";
+  const {A,T}=lrAudioFrames(LR.frames);LR.frames=[];if(A.length<150){toast("Not enough of the song was heard. Play at least a minute out loud, then try again.",4500);return;}
+  if(btn)btn.textContent="Working it out…";setTimeout(()=>{try{const tb=lrTabFrames(),r=lrSolve(A,tb.F);if(btn)btn.textContent="Learn the timing";
+      if(!r||r.score>.55){toast("Couldn't match the song to this tab. It may be a different version or arrangement.",5000);return;}
+      /* one sync point about every 4 seconds, taken from a smoothed path, always moving forward */
+      const P=[];let lastB=-1;for(let i=0;i<A.length;i+=20){const lo=Math.max(0,i-5),hi=Math.min(A.length-1,i+5);const js=[];for(let k=lo;k<=hi;k++)js.push(r.path[k]);js.sort((a,b)=>a-b);
+        const b=(js[js.length>>1]+.5)*LRSTEP/tb.s;if(b>lastB+.25){P.push([T[i],b]);lastB=b;}}
+      if(P.length<2){toast("Couldn't match the song to this tab.",4000);return;}
+      recSavePts(P);TP.tab.syncLearn=1;if(REC.key)TP.tab.syncKey=REC.key;save();recUI();toast("Learned the timing for this song ("+P.length+" sync points). It stays lined up from now on.",4500);}
+    catch(e){if(btn)btn.textContent="Learn the timing";toast("Something went wrong working it out.",3500);}},60);}
+async function lrToggle(){if(LR.on){lrFinish();return;}if(!REC.on){await recToggle();if(!REC.on)return;}if(!(await needMic()))return;
+  LR.on=true;LR.frames=[];LR.sub=fr=>{if(!REC.on||!REC.playing||fr.rms<GATE*1.2)return;LR.frames.push(chromaFrame(fr));};Mic.subs.add(LR.sub);
+  $("tpRecLearn").textContent="Learning… tap when done";toast("Play the whole song out loud from the start. It finishes by itself at the end, or tap Learning when you've played enough.",5500);
+  clearInterval(LR.timer);LR.timer=setInterval(()=>{if(!LR.on)return;if(REC.dur&&recPos()>=REC.dur-1.5)lrFinish();},1000);}
+window.fwLearnTest=(A,F)=>lrSolve(A,F);
 /* keep in sync: keeps listening and gently corrects drift */
 const RF={on:false,frames:[],timer:0,sub:null};
 async function recFollowToggle(){if(RF.on){recFollowStop();S.keepSync=false;save();return;}S.keepSync=true;save();if(!(await needMic()))return;RF.on=true;RF.frames=[];
@@ -3901,7 +3933,7 @@ function ccUI(){const b=$("ccBtn");if(b)b.textContent=CC.on?"Stop and save chart
   tpRestartAt=function(b){if(REC.on){recCmd("seek",Math.max(0,beatToRec(b)*1000));return;}return r0(b);};}
 $("tpRecChip").addEventListener("click",recToggle);$("hwRec").addEventListener("click",()=>{recToggle();hwHudShow();});
 $("tpLoopSec").addEventListener("click",loopSection);$("hwLoop").addEventListener("click",()=>{loopSection();hwHudShow();});
-$("tpRecTap").addEventListener("click",recTapFirst);$("tpRecAuto").addEventListener("click",recAutoAlign);
+$("tpRecTap").addEventListener("click",recTapFirst);$("tpRecLearn").addEventListener("click",lrToggle);$("tpRecAuto").addEventListener("click",recAutoAlign);
 [["tpRecM1",-1],["tpRecM01",-.1],["tpRecP01",.1],["tpRecP1",1]].forEach(([id,d])=>$(id).addEventListener("click",()=>recNudge(d)));
 $("tpRecReset").addEventListener("click",recReset);$("tpRecFollow").addEventListener("click",recFollowToggle);
 $("hwRecE").addEventListener("click",()=>{recNudge(-.1);hwHudShow();});$("hwRecL").addEventListener("click",()=>{recNudge(.1);hwHudShow();});
