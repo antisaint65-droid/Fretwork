@@ -35,7 +35,7 @@ The app is one HTML page assembled from four source parts, then pushed to the Fr
 
 1. **Source parts:** `shell.html` (markup and CSS), `app.part.js` (the app), `theory.part.js` (music theory), `gp.part.js` (Guitar Pro reader). They live in the Fretwork repo under `src/`, with the relay worker in `src/relay/`. The Android project is inside `android.zip`.
 2. **Build:** run `python3 src/build.py` from the repo root. It joins the parts into `index.html`, keeping the current page's head.
-3. **Cache version:** bump `CACHE` in `sw.js` (currently `fretwork-v61`) on every release, or phones may keep the old copy.
+3. **Cache version:** bump `CACHE` in `sw.js` (currently `fretwork-v62`) on every release, or phones may keep the old copy.
 4. **Test it** in a phone-sized browser (Playwright, 390 px wide) with fakes for anything external. The test page needs a charset and viewport meta.
 5. **Push** `index.html`, `sw.js` and the changed `src/` files to `main`. Commit messages end with the Claude co-author and session lines.
 
@@ -77,7 +77,7 @@ The home screen is a swipeable deck of cards: Today, Find a tab, Song Master, Tu
 | Ultimate Guitar | Opens inside the app (`BrowseActivity`). "Send to Fretwork" reads the tab on the page; it's imported, saved for the lab, and lines up an existing lab tab via a redo. Fretwork never pulls UG content on its own |
 | Lab jobs | "Tabs being made" on the Find card: Check, Get, and "Wrong tuning? Change it" (redo in another tuning) |
 | Spotify | The phone's media session gives what's playing (needs notification access). Album art opens Spotify; Song Master has a Spotify bar and can follow Spotify's playback |
-| Song Master | 3D highway and tab view, play-along scoring, lab playback (full, guitar only, without guitar), chord names, techniques, TV mode (Smart View with delay compensation) |
+| Song Master | Rocksmith-style 3D highway (angled camera on smooth springs, narrow lane, metal fret posts that glow around the next note, tilting glass gems, haze that builds with song progress and moves at its tempo) and tab view, play-along scoring, lab playback (full, guitar only, without guitar), chord names, techniques, TV mode (Smart View with delay compensation) |
 | AI teacher | Each user's own Gemini key (keys start with `AQ.` or `AIza`). Features with daily limits: tips, ask, weekly check-in, song facts, hand check, listen, photo of a tab, lab check, chord chart, find on YouTube. Optional Kokoro voice |
 | Learning | 40 lessons in modules (Music Theory first), Jam Mode, lefty mode, a first-run tour |
 | Friends | An invite code joins the shared lab through the relay (hidden until the relay is set up) |
