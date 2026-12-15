@@ -885,6 +885,23 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
 .wr .wrorder .worow button:disabled{opacity:.3}
 .wr .wrorder .worow.play .t{color:var(--amber)}
 .wr .wrbig{width:100%;padding:15px 18px;font-size:15px}
+
+/* scale-step colors (writer + Song Builder): 1 root, 2, 3, 4, 5, 6, 7 */
+.fb circle.dg1{fill:#1FE0CC}.fb circle.dg2{fill:#6F9BFF}.fb circle.dg3{fill:#FFD21F}.fb circle.dg4{fill:#B48CFF}.fb circle.dg5{fill:#FF7F50}.fb circle.dg6{fill:#4FD27F}.fb circle.dg7{fill:#FF6FAE}
+.fb circle[class^="dg"]{stroke:rgba(0,0,0,.35);stroke-width:1}
+.fb circle.dg1+text,.fb circle.dg3+text,.fb circle.dg5+text,.fb circle.dg6+text{fill:#08100F}
+.fb circle.dg2+text,.fb circle.dg4+text,.fb circle.dg7+text{fill:#fff}
+.fb circle.wsel{fill:#fff;stroke:#1FE0CC;stroke-width:3}
+.fb circle.wsel+text{fill:#000}
+.fb circle.wprev{fill:#1A1E20;stroke:#fff;stroke-opacity:.5;stroke-width:1.5}
+.fb circle.wprev+text{fill:#CBD0D4}
+.dglegend{display:flex;gap:6px;flex-wrap:wrap}
+.dglegend span{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink)}
+.dglegend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.dglegend em{font-style:normal;color:var(--muted);font-weight:600}
+.wr .wrkey{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.wr .wrkey .field{min-height:0;font-size:15px;padding:11px 14px}
+.wr .wrkey .seg button{padding:9px 12px}
 </style>
 
 <!-- ============ LEARN ============ -->
@@ -1330,7 +1347,9 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
       <div class="eyebrow wrlab">Sections</div>
       <div class="chips" id="wrSecs"></div>
       <div class="row wrsecact"><button class="btn ghost small" id="wrSecRen">Rename</button><button class="btn ghost small" id="wrSecDup">Copy</button><button class="btn ghost small" id="wrSecDel">Delete</button></div>
+      <div class="wrkey"><select class="field" id="wrKey" aria-label="Key"></select><div class="seg" id="wrLab"><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
       <div class="fbscroll" id="wrBoard"></div>
+      <div class="dglegend" id="wrLegend" hidden></div>
       <div class="wrstrip" id="wrStrip"></div>
       <div class="wrinfo small muted" id="wrInfo"></div>
       <div class="seg wrlen" id="wrLen"><button data-d="3840" aria-pressed="false">Whole</button><button data-d="1920" aria-pressed="false">Half</button><button data-d="960" aria-pressed="true">Quarter</button><button data-d="480" aria-pressed="false">8th</button><button data-d="240" aria-pressed="false">16th</button></div>
@@ -1395,8 +1414,10 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div><div class="eyebrow" style="margin-bottom:8px">Key</div><div class="chips" id="sbRoots"></div></div>
     <div class="card pad"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><div class="eyebrow" id="sbMode">Ready</div><div class="jbig" id="sbName">–</div><div class="small muted" id="sbSub"></div><div class="small" id="sbFit"></div></div><div id="sbDg"></div></div>
       <label class="toggle"><input type="checkbox" id="sbListen"> Listen while I play</label></div>
+    <div class="row" style="justify-content:space-between"><label class="toggle"><input type="checkbox" id="sbDeg"> Color notes by scale step</label><div class="seg" id="sbLab" hidden><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
     <div class="fbscroll" id="sbBoard"></div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>Root</span><span><i style="background:#3C4549"></i>Fits the mood</span><span><i style="background:var(--good)"></i>You're playing</span><span><i style="background:var(--bad)"></i>Outside the mood</span></div>
+    <div class="dglegend" id="sbLegend" hidden></div>
+    <div class="legend" id="sbLegendOld"><span><i style="background:var(--accent)"></i>Root</span><span><i style="background:#3C4549"></i>Fits the mood</span><span><i style="background:var(--good)"></i>You're playing</span><span><i style="background:var(--bad)"></i>Outside the mood</span></div>
     <div><div class="eyebrow" style="margin-bottom:8px">Chords for this mood (tap to hear and add)</div><div class="chips" id="sbChords"></div></div>
     <div class="card pad">
       <div class="row" style="justify-content:space-between"><b>Parts</b><span class="tiny muted" id="sbCount"></span></div>
