@@ -257,6 +257,45 @@ function lyricTimes(song,order,beatOf){let L=song.lyr;const map=new Map();
 function toFretwork(song){
   const tracks=[];song.tracks.forEach((t,i)=>{if(t.drum||t.tuning.length!==6)return;const b=build(song,i);if(!b.ev.length)return;const o={name:t.name,tuning:t.tuning.slice(),capo:t.capo,ev:b.ev,bpm:b.bpm,bpb:b.bpb,total:b.total,bars:b.bars};if(b.fx)o.fx=b.fx;if(b.secs)o.secs=b.secs;if(b.lyr)o.lyr=b.lyr;tracks.push(o);});
   return {title:song.title,artist:song.artist,album:song.album||"",tracks,skipped:song.tracks.length-tracks.length};}
-return {parseSong,parseBinary,parseGpif,gpxFiles,build,toFretwork,expandOrder};
+/* ---------- writer: Guitar Pro 5 (.gp5) for songs written in Fretwork ---------- */
+/* spec: {title, artist, tempo, tuning (MIDI, low string first), num (beats per bar, quarter-note beats),
+   bars: [{marker, beats: [{text (chord name), d (ticks: 3840 whole … 240 sixteenth, dotted allowed), notes: [{s (0 = low string), fret, tie}]}]}]} */
+function writeGp5(spec){
+  const out=[];const u8=v=>out.push(v&255),i8=u8;const i16=v=>{u8(v);u8(v>>8);};const i32=v=>{u8(v);u8(v>>8);u8(v>>16);u8(v>>24);};
+  const enc=s=>{const b=[];for(const ch of String(s||"")){const c=ch.codePointAt(0);b.push(c<256?c:63);}return b;};
+  const bss=(s,n)=>{const b=enc(s).slice(0,n);u8(b.length);for(let i=0;i<n;i++)u8(i<b.length?b[i]:0);};
+  const ibss=s=>{const b=enc(s).slice(0,255);i32(b.length+1);u8(b.length);b.forEach(u8);};
+  const zero=n=>{for(let i=0;i<n;i++)u8(0);};
+  const tun=(spec.tuning||[40,45,50,55,59,64]).slice();const sc=tun.length;const num=Math.max(1,Math.min(32,spec.num||4));
+  bss("FICHIER GUITAR PRO v5.10",30);
+  [spec.title||"Untitled",spec.subtitle||"",spec.artist||"",spec.album||"","",spec.music||"","","",""].forEach(ibss);i32(0);
+  i32(0);for(let i=0;i<5;i++){i32(1);i32(0);}                       // lyrics: none
+  i32(100);i32(0);zero(11);                                          // master volume, equalizer
+  [210,297,10,10,15,10,100].forEach(i32);u8(255);u8(1);              // page setup
+  ["%title%","%subtitle%","%artist%","%album%","Words by %words%","Music by %music%","Words & Music by %WORDSMUSIC%","Copyright %copyright%","All Rights Reserved - International Copyright Secured","Page %N%/%P%"].forEach(ibss);
+  ibss("Moderate");i32(Math.round(spec.tempo||100));u8(0);i8(0);i32(0);
+  for(let c=0;c<64;c++){i32(c%16===9?-1:25);i8(c%16===9?13:13);i8(8);zero(4);zero(2);}
+  for(let i=0;i<19;i++)i16(-1);i32(0);
+  const bars=spec.bars.length?spec.bars:[{beats:[]}];
+  i32(bars.length);i32(1);
+  bars.forEach((b,i)=>{if(i)zero(1);let fl=i?0:0x43;if(b.marker)fl|=0x20;u8(fl);if(fl&1)i8(num);if(fl&2)i8(4);
+    if(fl&0x20){ibss(b.marker);u8(255);u8(0);u8(0);u8(0);}if(fl&0x40){i8(0);i8(0);}if(fl&3)[2,2,2,2].forEach(u8);zero(1);u8(0);});
+  zero(1);u8(8);bss(spec.track||"Guitar",40);i32(sc);for(let i=0;i<7;i++)i32(i<sc?tun[sc-1-i]:0);
+  i32(1);i32(1);i32(2);i32(24);i32(spec.capo||0);u8(255);u8(0);u8(0);u8(0);
+  i16(0x43);u8(0);u8(0);u8(0);i32(0);i32(0);i32(100);zero(12);i32(-1);i32(-1);i32(-1);i32(-1);zero(4);ibss("");ibss("");
+  zero(1);
+  const DUR={3840:[-2,0],2880:[-1,1],1920:[-1,0],1440:[0,1],960:[0,0],720:[1,1],480:[1,0],360:[2,1],240:[2,0],180:[3,1],120:[3,0]};
+  const barLen=num*960;
+  bars.forEach(b=>{let beats=(b.beats||[]).filter(x=>DUR[x.d]);let used=beats.reduce((a,x)=>a+x.d,0);
+    if(used<barLen){const fill=[];let left=barLen-used;[3840,1920,960,480,240,120].forEach(d=>{while(left>=d){fill.push({d,notes:[]});left-=d;}});beats=beats.concat(fill);}
+    i32(beats.length);
+    beats.forEach(bt=>{const ns=(bt.notes||[]).filter(n=>n.s>=0&&n.s<sc).sort((a,c)=>c.s-a.s);const dv=DUR[bt.d];
+      let fl=dv[1]?1:0;if(bt.text)fl|=4;if(!ns.length)fl|=0x40;u8(fl);if(fl&0x40)u8(2);i8(dv[0]);if(fl&4)ibss(bt.text);
+      let mask=0;ns.forEach(n=>{mask|=1<<(7-(sc-n.s));});u8(mask);
+      ns.forEach(n=>{u8(0x20);u8(n.tie?2:1);i8(n.tie?0:Math.max(0,Math.min(29,n.fret|0)));u8(0);});
+      i16(0);});
+    i32(0);u8(0);});
+  return new Uint8Array(out);}
+return {parseSong,parseBinary,parseGpif,gpxFiles,build,toFretwork,expandOrder,writeGp5};
 })();
 if(typeof module!=="undefined")module.exports=GP;
