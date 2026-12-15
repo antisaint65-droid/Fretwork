@@ -896,6 +896,23 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
 .wr .wrorder .worow button:disabled{opacity:.3}
 .wr .wrorder .worow.play .t{color:var(--amber)}
 .wr .wrbig{width:100%;padding:15px 18px;font-size:15px}
+
+/* scale-step colors (writer + Song Builder): 1 root, 2, 3, 4, 5, 6, 7 */
+.fb circle.dg1{fill:#1FE0CC}.fb circle.dg2{fill:#6F9BFF}.fb circle.dg3{fill:#FFD21F}.fb circle.dg4{fill:#B48CFF}.fb circle.dg5{fill:#FF7F50}.fb circle.dg6{fill:#4FD27F}.fb circle.dg7{fill:#FF6FAE}
+.fb circle[class^="dg"]{stroke:rgba(0,0,0,.35);stroke-width:1}
+.fb circle.dg1+text,.fb circle.dg3+text,.fb circle.dg5+text,.fb circle.dg6+text{fill:#08100F}
+.fb circle.dg2+text,.fb circle.dg4+text,.fb circle.dg7+text{fill:#fff}
+.fb circle.wsel{fill:#fff;stroke:#1FE0CC;stroke-width:3}
+.fb circle.wsel+text{fill:#000}
+.fb circle.wprev{fill:#1A1E20;stroke:#fff;stroke-opacity:.5;stroke-width:1.5}
+.fb circle.wprev+text{fill:#CBD0D4}
+.dglegend{display:flex;gap:6px;flex-wrap:wrap}
+.dglegend span{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink)}
+.dglegend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.dglegend em{font-style:normal;color:var(--muted);font-weight:600}
+.wr .wrkey{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.wr .wrkey .field{min-height:0;font-size:15px;padding:11px 14px}
+.wr .wrkey .seg button{padding:9px 12px}
 </style>
 </head>
 <body>
@@ -1344,7 +1361,9 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
       <div class="eyebrow wrlab">Sections</div>
       <div class="chips" id="wrSecs"></div>
       <div class="row wrsecact"><button class="btn ghost small" id="wrSecRen">Rename</button><button class="btn ghost small" id="wrSecDup">Copy</button><button class="btn ghost small" id="wrSecDel">Delete</button></div>
+      <div class="wrkey"><select class="field" id="wrKey" aria-label="Key"></select><div class="seg" id="wrLab"><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
       <div class="fbscroll" id="wrBoard"></div>
+      <div class="dglegend" id="wrLegend" hidden></div>
       <div class="wrstrip" id="wrStrip"></div>
       <div class="wrinfo small muted" id="wrInfo"></div>
       <div class="seg wrlen" id="wrLen"><button data-d="3840" aria-pressed="false">Whole</button><button data-d="1920" aria-pressed="false">Half</button><button data-d="960" aria-pressed="true">Quarter</button><button data-d="480" aria-pressed="false">8th</button><button data-d="240" aria-pressed="false">16th</button></div>
@@ -1409,8 +1428,10 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div><div class="eyebrow" style="margin-bottom:8px">Key</div><div class="chips" id="sbRoots"></div></div>
     <div class="card pad"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><div class="eyebrow" id="sbMode">Ready</div><div class="jbig" id="sbName">–</div><div class="small muted" id="sbSub"></div><div class="small" id="sbFit"></div></div><div id="sbDg"></div></div>
       <label class="toggle"><input type="checkbox" id="sbListen"> Listen while I play</label></div>
+    <div class="row" style="justify-content:space-between"><label class="toggle"><input type="checkbox" id="sbDeg"> Color notes by scale step</label><div class="seg" id="sbLab" hidden><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
     <div class="fbscroll" id="sbBoard"></div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>Root</span><span><i style="background:#3C4549"></i>Fits the mood</span><span><i style="background:var(--good)"></i>You're playing</span><span><i style="background:var(--bad)"></i>Outside the mood</span></div>
+    <div class="dglegend" id="sbLegend" hidden></div>
+    <div class="legend" id="sbLegendOld"><span><i style="background:var(--accent)"></i>Root</span><span><i style="background:#3C4549"></i>Fits the mood</span><span><i style="background:var(--good)"></i>You're playing</span><span><i style="background:var(--bad)"></i>Outside the mood</span></div>
     <div><div class="eyebrow" style="margin-bottom:8px">Chords for this mood (tap to hear and add)</div><div class="chips" id="sbChords"></div></div>
     <div class="card pad">
       <div class="row" style="justify-content:space-between"><b>Parts</b><span class="tiny muted" id="sbCount"></span></div>
@@ -3549,6 +3570,13 @@ $("scPractice").addEventListener("click",scPractice);wireBoard($("scBoard"));
 function openScale(root,typeName,pos){SC.root=root;SC.type=Math.max(0,T.SCALES.findIndex(s=>s[0]===typeName));$("scType").value=SC.type;SC.pos=pos;$("scPos").value=pos;scStop();renderScale();openScreen("s-scales");setTimeout(()=>{$("scBoard").scrollLeft=Math.max(0,OX+(pos-1)*FW);},60);}
 onClose["s-scales"]=()=>scStop();
 
+
+/* scale steps: color a note by where it sits in the key (1 = root, 3 = third, 5 = fifth …) */
+const DEG=[[1,"1"],[2,"♭2"],[2,"2"],[3,"♭3"],[3,"3"],[4,"4"],[4,"♯4"],[5,"5"],[6,"♭6"],[6,"6"],[7,"♭7"],[7,"7"]];
+const DEG_NAME={1:"root",2:"2nd",3:"3rd",4:"4th",5:"5th",6:"6th",7:"7th"};
+function degMark(root,ivs,pc,lab){const iv=((pc-root)%12+12)%12;if(!ivs.includes(iv))return null;const d=DEG[iv];return {cls:"dg"+d[0],label:lab==="d"?d[1]:NOTES[pc]};}
+function degLegend(el,root,ivs){el.innerHTML=ivs.map(iv=>{const d=DEG[iv];return '<span><i class="lg'+d[0]+'"></i>'+esc(NOTES[(root+iv)%12])+' <em>'+d[1]+(d[0]===1?" root":"")+'</em></span>';}).join("");
+  el.querySelectorAll("i").forEach(i=>{i.style.background=["","#1FE0CC","#6F9BFF","#FFD21F","#B48CFF","#FF7F50","#4FD27F","#FF6FAE"][+i.className.slice(2)];});}
 /* ================= fretboard + quiz ================= */
 const FB={live:-1,quiz:false,target:-1,score:0,gate:makeGate(),t:0};
 function renderNeck(){const mode=$("fbShow").value;$("fbBoard").innerHTML=boardSVG((si,f)=>{const m=OPEN[si]+f,pc=m%12;if(FB.live>=0&&m===FB.live)return {cls:"live",label:NOTES[pc]};if(mode==="none")return null;if(mode==="nat"&&NOTES[pc].length>1)return null;return {cls:"n",label:NOTES[pc]};});}
@@ -3578,13 +3606,22 @@ function wrSec(){const s=wrSong();let sec=s.secs.find(x=>x.id===WR.sid);if(!sec)
 const wrTun=()=>{const t=wrSong().tun;return Array.isArray(t)&&t.length===6?t:OPEN;};
 const wrSecTicks=sec=>sec.beats.reduce((a,b)=>a+b.d,0);
 const wrBars=sec=>{const L=wrSong().num*960;return Math.max(1,Math.ceil(wrSecTicks(sec)/L));};
-function wrSnap(){const s=wrSong();WR.undo.push(JSON.stringify({s:{title:s.title,bpm:s.bpm,num:s.num,secs:s.secs,order:s.order},sid:WR.sid,cur:WR.cur}));if(WR.undo.length>60)WR.undo.shift();$("wrUndo").disabled=false;}
+function wrSnap(){const s=wrSong();WR.undo.push(JSON.stringify({s:{title:s.title,bpm:s.bpm,num:s.num,key:s.key||null,secs:s.secs,order:s.order},sid:WR.sid,cur:WR.cur}));if(WR.undo.length>60)WR.undo.shift();$("wrUndo").disabled=false;}
 function wrCommit(){const s=wrSong();s.at=Date.now();save();wrRender();}
 function wrUndo(){const u=WR.undo.pop();if(!u)return;const o=JSON.parse(u);Object.assign(wrSong(),o.s);WR.sid=o.sid;WR.cur=o.cur;wrCommit();$("wrUndo").disabled=!WR.undo.length;}
 const wrPc=(si,f)=>NOTES[(wrTun()[si]+f)%12];
 /* ---------- drawing ---------- */
 function wrRenderPick(){const cur=wrSong(),sel=$("wrPick");sel.innerHTML="";S.writes.slice().sort((a,b)=>(b.at||0)-(a.at||0)).forEach(s=>sel.add(new Option(s.title||"Untitled",s.id)));sel.add(new Option("＋ New song","new"));sel.value=cur.id;}
-function wrRenderMeta(){const s=wrSong();$("wrBpm").textContent=s.bpm;document.querySelectorAll("#wrTime button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===s.num?"true":"false"));
+function wrGuessKey(s){const cnt=new Array(12).fill(0);const tun=wrTun();let first=-1;s.secs.forEach(sec=>sec.beats.forEach(b=>Object.keys(b.n).forEach(si=>{const pc=(tun[si]+b.n[si])%12;cnt[pc]++;if(first<0)first=pc;})));
+  if(!cnt.some(Boolean))return null;let best=null;[["major",[0,2,4,5,7,9,11]],["minor",[0,2,3,5,7,8,10]]].forEach(([m,iv])=>{for(let r=0;r<12;r++){let sc=0;cnt.forEach((c,pc)=>{const i=((pc-r)+12)%12;sc+=iv.includes(i)?c:-c*1.5;});sc+=cnt[r]*.6+cnt[(r+7)%12]*.2+(r===first?.5:0);if(!best||sc>best.sc)best={r,m,sc};}});return {r:best.r,m:best.m};}
+const wrKeyName=k=>NOTES[k.r]+" "+k.m;
+function wrRenderKey(){const s=wrSong(),sel=$("wrKey");sel.innerHTML="";sel.add(new Option("Key: off (no colors)","off"));const g=wrGuessKey(s);sel.add(new Option(g?"Guess from my notes ("+wrKeyName(g)+")":"Guess from my notes","guess"));
+  ["major","minor"].forEach(m=>{for(let r=0;r<12;r++)sel.add(new Option("Key: "+NOTES[r]+" "+m,r+":"+m));});sel.value=s.key?s.key.r+":"+s.key.m:"off";
+  document.querySelectorAll("#wrLab button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===(S.wrLab||"n")?"true":"false"));$("wrLab").style.opacity=s.key?"1":".4";}
+$("wrKey").addEventListener("change",e=>{const s=wrSong(),v=e.target.value;wrSnap();if(v==="off")s.key=null;else if(v==="guess"){const g=wrGuessKey(s);if(!g){toast("Tap some notes first, then I can guess the key.");s.key=s.key||null;}else{s.key=g;toast("Sounds like "+wrKeyName(g)+".",2200);}}
+  else{const [r,m]=v.split(":");s.key={r:+r,m};}wrCommit();});
+document.querySelectorAll("#wrLab button").forEach(b=>b.addEventListener("click",()=>{S.wrLab=b.dataset.l;save();wrRender(true);}));
+function wrRenderMeta(){const s=wrSong();wrRenderKey();$("wrBpm").textContent=s.bpm;document.querySelectorAll("#wrTime button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===s.num?"true":"false"));
   const box=$("wrTun");const same=T.sameTuning(wrTun(),OPEN);box.hidden=same;
   if(!same){box.innerHTML='<span>Written in <b>'+esc(T.tuningName(wrTun()))+'</b>. Your guitar is set to '+esc(T.tuningName(OPEN))+'.</span><button class="btn small" id="wrTunGo">Switch</button>';$("wrTunGo").addEventListener("click",()=>{setTuning(wrTun());wrRender();});}}
 function wrRenderSecs(){const s=wrSong(),box=$("wrSecs");box.innerHTML="";
@@ -3593,7 +3630,11 @@ function wrRenderSecs(){const s=wrSong(),box=$("wrSecs");box.innerHTML="";
   const add=document.createElement("button");add.className="chip wrnew";add.type="button";add.textContent="＋ Section";add.addEventListener("click",()=>wrAsk("section"));box.appendChild(add);
   $("wrSecDel").disabled=s.secs.length<2;}
 function wrRenderBoard(){const sec=wrSec(),bt=sec.beats[WR.cur],pv=sec.beats[WR.cur-1];
-  const el=$("wrBoard"),sc=el.scrollLeft;el.innerHTML=boardSVG((si,f)=>{if(bt&&bt.n[si]===f)return {cls:"root",label:wrPc(si,f)};if(pv&&pv.n[si]===f)return {cls:"tone",label:wrPc(si,f)};return null;});el.scrollLeft=sc;
+  const k=wrSong().key,lab=S.wrLab||"n",tun=wrTun();const ivs=k?(k.m==="minor"?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]):null;
+  const nm=(si,f)=>{const pc=(tun[si]+f)%12;return lab==="d"&&k?DEG[((pc-k.r)%12+12)%12][1]:NOTES[pc];};
+  const el=$("wrBoard"),sc=el.scrollLeft;el.innerHTML=boardSVG((si,f)=>{if(bt&&bt.n[si]===f)return {cls:"wsel",label:nm(si,f)};if(pv&&pv.n[si]===f)return {cls:"wprev",label:nm(si,f)};
+    return k?degMark(k.r,ivs,(tun[si]+f)%12,lab):null;});el.scrollLeft=sc;
+  const lg=$("wrLegend");lg.hidden=!k;if(k)degLegend(lg,k.r,ivs);
   const key=WR.sid+":"+WR.cur;if(WR.seen===key)return;WR.seen=key;const fs=bt?Object.values(bt.n):[];if(!fs.length||!el.clientWidth)return;
   const lo=OX+(Math.min(...fs)-1)*FW,hi=OX+Math.max(...fs)*FW;const vl=LEFTY?el.scrollWidth-el.clientWidth-el.scrollLeft:el.scrollLeft;
   if(lo<vl||hi>vl+el.clientWidth){const want=Math.max(0,Math.min(lo-20,hi-el.clientWidth+20));el.scrollLeft=LEFTY?el.scrollWidth-el.clientWidth-want:want;}}
@@ -3905,7 +3946,12 @@ function sbRenderBoard(){const sc=scalePcs(),root=SB.song.root,l=SB.live;const e
   $("sbBoard").innerHTML=boardSVG((si,f)=>{const m=OPEN[si]+f,pc=m%12;
     if(hlE&&hlE.k==="n"&&hlE.s===si&&hlE.f===f)return {cls:"target",label:NOTES[pc]};
     if(l){if(l.type==="note"&&m===l.midi)return {cls:sc.includes(pc)?"live":"out",label:NOTES[pc]};if(l.type==="chord"&&l.pcs.includes(pc))return {cls:sc.includes(pc)?"live":"out",label:NOTES[pc]};}
-    if(sc.includes(pc))return {cls:pc===root?"root":"tone",label:NOTES[pc]};return null;});}
+    if(S.sbDeg){const ivs=moodOf().scale;return degMark(root,ivs,pc,S.sbLab);}
+    if(sc.includes(pc))return {cls:pc===root?"root":"tone",label:NOTES[pc]};return null;});
+  const lg=$("sbLegend");lg.hidden=!S.sbDeg;$("sbLegendOld").hidden=!!S.sbDeg;$("sbLab").hidden=!S.sbDeg;$("sbDeg").checked=!!S.sbDeg;
+  document.querySelectorAll("#sbLab button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===(S.sbLab||"n")?"true":"false"));if(S.sbDeg)degLegend(lg,root,moodOf().scale);}
+$("sbDeg").addEventListener("change",e=>{S.sbDeg=e.target.checked;save();sbRenderBoard();});
+document.querySelectorAll("#sbLab button").forEach(b=>b.addEventListener("click",()=>{S.sbLab=b.dataset.l;save();sbRenderBoard();}));
 function sbLive(){const l=SB.live,sc=scalePcs();
   if(!l){$("sbMode").textContent=SB.rec?"Recording":Mic.on?"Listening":"Ready";$("sbName").textContent="–";$("sbSub").textContent="Notes that fit: "+sc.map(p=>NOTES[p]).join(" ");$("sbDg").innerHTML="";$("sbFit").textContent="";sbRenderBoard();return;}
   if(l.type==="note"){const fits=sc.includes(l.midi%12);$("sbMode").textContent=SB.rec?"Recording · note":"Note";$("sbName").textContent=T.midiName(l.midi);$("sbSub").textContent=(l.cents>=0?"+":"")+Math.round(l.cents)+" cents";$("sbDg").innerHTML="";
