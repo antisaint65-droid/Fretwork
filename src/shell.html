@@ -837,6 +837,54 @@ body.in-screen .dhead{visibility:hidden}
 .crashin textarea{height:160px;font-size:11.5px}
 #fwSongs:empty,#gpResults:empty,#impMsg:empty{display:none}
 body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:95}#labCard{transition:box-shadow .4s}
+
+/* ---------- song writer (Fretboard > Write a song) ---------- */
+.wr .wrsong{display:grid;grid-template-columns:1fr 46px;gap:10px;align-items:center}
+.wr .wrsong .field{min-height:0;font-size:17px;padding:12px 14px}
+.wr .wrmeta{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+.wr .wrbpm{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:6px;text-align:center}
+.wr .wrbpm .circ{width:40px;height:40px;font-size:20px}
+.wr .wrbpm b{display:block;font:800 22px var(--sans);font-variant-numeric:tabular-nums;line-height:1}
+.wr .wrbpm span{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em}
+.wr .wrlab{margin-bottom:-6px}
+.wr .wrtun{padding:10px 14px;border-radius:14px;background:rgba(255,210,31,.08);border:1px solid rgba(255,210,31,.25);color:var(--ink);display:flex;gap:10px;align-items:center;justify-content:space-between}
+.wr .chip.wrsec{display:inline-flex;align-items:center;gap:8px}
+.wr .chip.wrsec i{font-style:normal;font-size:11px;color:var(--muted);font-weight:700}
+.wr .chip.wrsec[aria-pressed="true"] i{color:inherit;opacity:.6}
+.wr .chip.wrnew{border-style:dashed;color:var(--muted)}
+.wr .wrsecact{gap:8px;margin-top:-4px}
+.wr .wrsecact .btn{flex:1}
+.wrstrip{overflow-x:auto;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid var(--line);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.wrstrip::-webkit-scrollbar{display:none}
+.wrstrip svg{display:block}
+.wrstrip .ln{stroke:rgba(255,255,255,.16);stroke-width:1}
+.wrstrip .bl{stroke:rgba(255,255,255,.45);stroke-width:1.5}
+.wrstrip .col{fill:transparent}
+.wrstrip .col.sel{fill:rgba(31,224,204,.14);stroke:var(--accent);stroke-width:1.5}
+.wrstrip .col.play{fill:rgba(255,210,31,.16)}
+.wrstrip .fn{font:800 12px var(--mono);fill:#fff;text-anchor:middle;dominant-baseline:central}
+.wrstrip .fbg{fill:#0B0D0E}
+.wrstrip .rest{font:700 11px var(--sans);fill:var(--muted);text-anchor:middle}
+.wrstrip .dl{font:700 10px var(--sans);fill:var(--muted);text-anchor:middle}
+.wrstrip .cn{font:800 11px var(--sans);fill:var(--amber);text-anchor:middle}
+.wrstrip .add{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.18);stroke-dasharray:3 3}
+.wrstrip .addt{font:700 18px var(--sans);fill:var(--muted);text-anchor:middle;dominant-baseline:central}
+.wr .wrinfo{margin-top:-6px;min-height:18px}
+.wr .wrlen button{font-size:13px;padding:9px 2px}
+.wr .wrtools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wr .wrtools .chip{padding:10px 2px;font-size:13px;text-align:center}
+.wr .wrtools .chip:disabled{opacity:.35}
+.wr .wrchord{display:grid;gap:10px}
+.wr .wrnav{display:grid;grid-template-columns:46px 1fr 1.3fr;gap:10px}
+.wr .wrorder .worow{display:grid;grid-template-columns:28px 1fr 36px 36px 36px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.wr .wrorder .worow:first-child{border-top:0}
+.wr .wrorder .worow .n{font:700 13px var(--mono);color:var(--muted)}
+.wr .wrorder .worow .t{font-weight:700}
+.wr .wrorder .worow .t small{font-weight:600;color:var(--muted);margin-left:6px}
+.wr .wrorder .worow button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--ink);font-size:15px;display:grid;place-items:center}
+.wr .wrorder .worow button:disabled{opacity:.3}
+.wr .wrorder .worow.play .t{color:var(--amber)}
+.wr .wrbig{width:100%;padding:15px 18px;font-size:15px}
 </style>
 
 <!-- ============ LEARN ============ -->
@@ -1257,6 +1305,8 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
 <section class="screen" id="s-neck" hidden><div class="wrap">
   <header class="shead"><button class="circ" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="stitle"><div class="eyebrow">Tools</div><div class="big">Fretboard</div></div><span></span></header>
   <div class="sbody">
+    <div class="seg" id="fbMode"><button data-m="explore" aria-pressed="true">Explore</button><button data-m="write" aria-pressed="false">Write a song</button></div>
+    <div id="fbExplore" class="sbody" style="padding:0">
     <p class="muted small" style="margin:0">Every note on the first 15 frets. Tap a note to hear it. Turn on Live to see what you're playing.</p>
     <div class="row"><select class="field" id="fbShow" style="width:auto"><option value="all">All notes</option><option value="nat">Natural notes only</option><option value="none">No labels</option></select><label class="toggle"><input type="checkbox" id="fbLive"> Live</label></div>
     <div class="fbscroll" id="fbBoard"></div>
@@ -1265,6 +1315,47 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
       <div class="row" style="justify-content:space-between;align-items:flex-end"><div class="bigtarget" id="qzNote">–</div><div style="text-align:right"><div class="counter" id="qzScore" style="font-size:44px">0</div><div class="small muted">found</div></div></div>
       <div class="status" id="qzStatus">Play the named note anywhere on the neck. Needs the mic.</div>
       <div class="row"><button class="btn" id="qzStart">Start</button><button class="btn ghost" id="qzSkip" disabled>Skip</button></div>
+    </div>
+    </div>
+    <div id="fbWrite" class="sbody wr" style="padding:0" hidden>
+      <div class="wrsong">
+        <select class="field" id="wrPick" aria-label="Your songs"></select>
+        <button class="circ" id="wrRename" aria-label="Rename song"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button>
+      </div>
+      <div class="wrmeta">
+        <div class="wrbpm"><button class="circ" id="wrBpmM" aria-label="Slower">−</button><div><b id="wrBpm">90</b><span>BPM</span></div><button class="circ" id="wrBpmP" aria-label="Faster">+</button></div>
+        <div class="seg" id="wrTime"><button data-n="3" aria-pressed="false">3/4</button><button data-n="4" aria-pressed="true">4/4</button></div>
+      </div>
+      <div class="wrtun small" id="wrTun" hidden></div>
+      <div class="eyebrow wrlab">Sections</div>
+      <div class="chips" id="wrSecs"></div>
+      <div class="row wrsecact"><button class="btn ghost small" id="wrSecRen">Rename</button><button class="btn ghost small" id="wrSecDup">Copy</button><button class="btn ghost small" id="wrSecDel">Delete</button></div>
+      <div class="fbscroll" id="wrBoard"></div>
+      <div class="wrstrip" id="wrStrip"></div>
+      <div class="wrinfo small muted" id="wrInfo"></div>
+      <div class="seg wrlen" id="wrLen"><button data-d="3840" aria-pressed="false">Whole</button><button data-d="1920" aria-pressed="false">Half</button><button data-d="960" aria-pressed="true">Quarter</button><button data-d="480" aria-pressed="false">8th</button><button data-d="240" aria-pressed="false">16th</button></div>
+      <div class="wrtools">
+        <button class="chip" id="wrDot" aria-pressed="false">Dotted</button>
+        <button class="chip" id="wrChordBtn" aria-pressed="false">Chord</button>
+        <button class="chip" id="wrClear">Rest</button>
+        <button class="chip" id="wrDel">Delete</button>
+        <button class="chip" id="wrUndo" disabled>Undo</button>
+      </div>
+      <div class="wrchord" id="wrChord" hidden>
+        <div class="row"><input class="field" id="wrChordIn" placeholder="Type a chord, like Am or G7" autocomplete="off" autocapitalize="characters" style="flex:1;min-height:0;font-family:var(--sans);font-size:15px;white-space:normal"><button class="btn small" id="wrChordGo">Add</button></div>
+        <div class="chips" id="wrChordChips"></div>
+      </div>
+      <div class="row wrnav"><button class="circ" id="wrPrev" aria-label="Previous beat"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn ghost" id="wrPlaySec">Hear section</button><button class="btn" id="wrNext">Next beat</button></div>
+      <div class="card pad wrorder">
+        <b>Song order</b>
+        <p class="small muted" style="margin:4px 0 10px">Line up your sections the way the song goes. Tap a section below to add it.</p>
+        <div id="wrOrder"></div>
+        <div class="chips" id="wrAdd" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost" id="wrPlaySong">Hear the song</button></div>
+      </div>
+      <button class="btn wrbig" id="wrPractice">Practice in Song Master</button>
+      <button class="btn ghost wrbig" id="wrSave">Save as Guitar Pro file (.gp5)</button>
+      <div class="small muted" id="wrSaveMsg" style="text-align:center"></div>
     </div>
   </div>
 </div></section>
@@ -1329,6 +1420,12 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
   <div><div class="eyebrow" style="margin-bottom:8px">Root</div><div class="chips" id="chRoots"></div></div>
   <div><div class="eyebrow" style="margin-bottom:8px">Type</div><div class="chips" id="chTypes" style="flex-wrap:wrap"></div></div>
   <button class="btn ghost" data-close>Done</button>
+</div></div>
+<div class="bsheet" id="wrSheet" hidden><div class="wrap" style="display:grid;gap:14px">
+  <div class="grab"></div><h2 class="h2" id="wrShTitle">Name</h2>
+  <input class="field" id="wrShIn" autocomplete="off" maxlength="40" style="min-height:0;font-family:var(--sans);font-size:17px;white-space:normal">
+  <div class="chips" id="wrShChips" style="flex-wrap:wrap"></div>
+  <div class="row" style="flex-wrap:nowrap"><button class="btn ghost" data-close style="flex:1">Cancel</button><button class="btn" id="wrShOk" style="flex:2">Save</button></div>
 </div></div>
 <div class="bsheet" id="optSheet" hidden><div class="wrap" style="display:grid;gap:14px">
   <div class="grab"></div><h2 class="h2">Song settings</h2>
