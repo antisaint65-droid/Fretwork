@@ -906,6 +906,11 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
 .sbpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sbpick label{display:grid;gap:8px;min-width:0}
 .sbpick .field{min-height:0;font-size:14px;padding:11px 12px;white-space:normal;font-family:var(--sans)}
+
+/* rainbow note colors: each note keeps its own color, F deep red up through the spectrum to E violet */
+.fb circle.sp0{fill:#2DBE4A}.fb circle.sp0+text{fill:#08100F}.fb circle.sp1{fill:#16C6B6}.fb circle.sp1+text{fill:#08100F}.fb circle.sp2{fill:#2F6BFF}.fb circle.sp2+text{fill:#fff}.fb circle.sp3{fill:#4B3BD6}.fb circle.sp3+text{fill:#fff}.fb circle.sp4{fill:#8A2BE2}.fb circle.sp4+text{fill:#fff}.fb circle.sp5{fill:#8E0E1E}.fb circle.sp5+text{fill:#fff}.fb circle.sp6{fill:#E3202D}.fb circle.sp6+text{fill:#fff}.fb circle.sp7{fill:#FF4D1F}.fb circle.sp7+text{fill:#fff}.fb circle.sp8{fill:#FF8A1C}.fb circle.sp8+text{fill:#08100F}.fb circle.sp9{fill:#FFB81C}.fb circle.sp9+text{fill:#08100F}.fb circle.sp10{fill:#F2E62B}.fb circle.sp10+text{fill:#08100F}.fb circle.sp11{fill:#A8DE2E}.fb circle.sp11+text{fill:#08100F}
+.fb circle[class^="sp"]{stroke:rgba(0,0,0,.35);stroke-width:1}
+.dgcol button{font-size:13px}
 </style>
 
 <!-- ============ LEARN ============ -->
@@ -1353,6 +1358,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
       <div class="row wrsecact"><button class="btn ghost small" id="wrSecRen">Rename</button><button class="btn ghost small" id="wrSecDup">Copy</button><button class="btn ghost small" id="wrSecDel">Delete</button></div>
       <div class="wrkey"><select class="field" id="wrKey" aria-label="Key"></select><div class="seg" id="wrLab"><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
       <div class="fbscroll" id="wrBoard"></div>
+      <div class="seg dgcol" id="wrCol" hidden><button data-c="deg" aria-pressed="true">Step colors</button><button data-c="spec" aria-pressed="false">Rainbow note colors</button></div>
       <div class="dglegend" id="wrLegend" hidden></div>
       <div class="wrstrip" id="wrStrip"></div>
       <div class="wrinfo small muted" id="wrInfo"></div>
@@ -1419,8 +1425,9 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div class="sbpick"><label><span class="eyebrow">Scale</span><select class="field" id="sbScale"></select></label><label><span class="eyebrow">Tuning</span><select class="field" id="sbTun"></select></label></div>
     <div class="card pad"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><div class="eyebrow" id="sbMode">Ready</div><div class="jbig" id="sbName">–</div><div class="small muted" id="sbSub"></div><div class="small" id="sbFit"></div></div><div id="sbDg"></div></div>
       <label class="toggle"><input type="checkbox" id="sbListen"> Listen while I play</label></div>
-    <div class="row" style="justify-content:space-between"><label class="toggle"><input type="checkbox" id="sbDeg"> Color notes by scale step</label><div class="seg" id="sbLab" hidden><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
+    <div class="row" style="justify-content:space-between"><label class="toggle"><input type="checkbox" id="sbDeg"> Color the notes</label><div class="seg" id="sbLab" hidden><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
     <div class="fbscroll" id="sbBoard"></div>
+    <div class="seg dgcol" id="sbCol" hidden><button data-c="deg" aria-pressed="true">Step colors</button><button data-c="spec" aria-pressed="false">Rainbow note colors</button></div>
     <div class="dglegend" id="sbLegend" hidden></div>
     <div class="legend" id="sbLegendOld"><span><i style="background:var(--accent)"></i>Root</span><span><i style="background:#3C4549"></i>Fits the mood</span><span><i style="background:var(--good)"></i>You're playing</span><span><i style="background:var(--bad)"></i>Outside the mood</span></div>
     <div><div class="eyebrow" style="margin-bottom:8px">Chords for this mood (tap to hear and add)</div><div class="chips" id="sbChords"></div></div>

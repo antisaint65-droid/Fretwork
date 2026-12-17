@@ -1511,9 +1511,12 @@ onClose["s-scales"]=()=>scStop();
 /* scale steps: color a note by where it sits in the key (1 = root, 3 = third, 5 = fifth …) */
 const DEG=[[1,"1"],[2,"♭2"],[2,"2"],[3,"♭3"],[3,"3"],[4,"4"],[4,"♯4"],[5,"5"],[6,"♭6"],[6,"6"],[7,"♭7"],[7,"7"]];
 const DEG_NAME={1:"root",2:"2nd",3:"3rd",4:"4th",5:"5th",6:"6th",7:"7th"};
-function degMark(root,ivs,pc,lab){const iv=((pc-root)%12+12)%12;if(!ivs.includes(iv))return null;const d=DEG[iv];return {cls:"dg"+d[0],label:lab==="d"?d[1]:NOTES[pc]};}
-function degLegend(el,root,ivs){el.innerHTML=ivs.map(iv=>{const d=DEG[iv];return '<span><i class="lg'+d[0]+'"></i>'+esc(NOTES[(root+iv)%12])+' <em>'+d[1]+(d[0]===1?" root":"")+'</em></span>';}).join("");
-  el.querySelectorAll("i").forEach(i=>{i.style.background=["","#1FE0CC","#6F9BFF","#FFD21F","#B48CFF","#FF7F50","#4FD27F","#FF6FAE"][+i.className.slice(2)];});}
+const SPEC=["#2DBE4A", "#16C6B6", "#2F6BFF", "#4B3BD6", "#8A2BE2", "#8E0E1E", "#E3202D", "#FF4D1F", "#FF8A1C", "#FFB81C", "#F2E62B", "#A8DE2E"];
+const DGC=["","#1FE0CC","#6F9BFF","#FFD21F","#B48CFF","#FF7F50","#4FD27F","#FF6FAE"];
+function degMark(root,ivs,pc,lab){const iv=((pc-root)%12+12)%12;if(!ivs.includes(iv))return null;const d=DEG[iv];return {cls:S.colMode==="spec"?"sp"+pc:"dg"+d[0],label:lab==="d"?d[1]:NOTES[pc]};}
+function colSeg(id,redraw){const el=$(id);el.querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.c===(S.colMode==="spec"?"spec":"deg")?"true":"false");if(!b.wired){b.wired=1;b.addEventListener("click",()=>{S.colMode=b.dataset.c;save();redraw();});}});}
+function degLegend(el,root,ivs){el.innerHTML=ivs.map(iv=>{const d=DEG[iv];return '<span><i style="background:'+(S.colMode==="spec"?SPEC[(root+iv)%12]:DGC[d[0]])+'"></i>'+esc(NOTES[(root+iv)%12])+' <em>'+d[1]+(d[0]===1?" root":"")+'</em></span>';}).join("");
+  }
 /* ================= fretboard + quiz ================= */
 const FB={live:-1,quiz:false,target:-1,score:0,gate:makeGate(),t:0};
 function renderNeck(){const mode=$("fbShow").value;$("fbBoard").innerHTML=boardSVG((si,f)=>{const m=OPEN[si]+f,pc=m%12;if(FB.live>=0&&m===FB.live)return {cls:"live",label:NOTES[pc]};if(mode==="none")return null;if(mode==="nat"&&NOTES[pc].length>1)return null;return {cls:"n",label:NOTES[pc]};});}
@@ -1571,7 +1574,7 @@ function wrRenderBoard(){const sec=wrSec(),bt=sec.beats[WR.cur],pv=sec.beats[WR.
   const nm=(si,f)=>{const pc=(tun[si]+f)%12;return lab==="d"&&k?DEG[((pc-k.r)%12+12)%12][1]:NOTES[pc];};
   const el=$("wrBoard"),sc=el.scrollLeft;el.innerHTML=boardSVG((si,f)=>{if(bt&&bt.n[si]===f)return {cls:"wsel",label:nm(si,f)};if(pv&&pv.n[si]===f)return {cls:"wprev",label:nm(si,f)};
     return k?degMark(k.r,ivs,(tun[si]+f)%12,lab):null;});el.scrollLeft=sc;
-  const lg=$("wrLegend");lg.hidden=!k;if(k)degLegend(lg,k.r,ivs);
+  const lg=$("wrLegend");lg.hidden=!k;if(k)degLegend(lg,k.r,ivs);$("wrCol").hidden=!k;colSeg("wrCol",()=>wrRender(true));
   const key=WR.sid+":"+WR.cur;if(WR.seen===key)return;WR.seen=key;const fs=bt?Object.values(bt.n):[];if(!fs.length||!el.clientWidth)return;
   const lo=OX+(Math.min(...fs)-1)*FW,hi=OX+Math.max(...fs)*FW;const vl=LEFTY?el.scrollWidth-el.clientWidth-el.scrollLeft:el.scrollLeft;
   if(lo<vl||hi>vl+el.clientWidth){const want=Math.max(0,Math.min(lo-20,hi-el.clientWidth+20));el.scrollLeft=LEFTY?el.scrollWidth-el.clientWidth-want:want;}}
@@ -1887,7 +1890,7 @@ function sbRenderBoard(){const sc=scalePcs(),root=SB.song.root,l=SB.live;const e
     if(l){if(l.type==="note"&&m===l.midi)return {cls:sc.includes(pc)?"live":"out",label:NOTES[pc]};if(l.type==="chord"&&l.pcs.includes(pc))return {cls:sc.includes(pc)?"live":"out",label:NOTES[pc]};}
     if(S.sbDeg){const ivs=sbScale().ivs;return degMark(root,ivs,pc,S.sbLab);}
     if(sc.includes(pc))return {cls:pc===root?"root":"tone",label:NOTES[pc]};return null;});
-  const lg=$("sbLegend");lg.hidden=!S.sbDeg;$("sbLegendOld").hidden=!!S.sbDeg;$("sbLab").hidden=!S.sbDeg;$("sbDeg").checked=!!S.sbDeg;
+  const lg=$("sbLegend");lg.hidden=!S.sbDeg;$("sbCol").hidden=!S.sbDeg;colSeg("sbCol",sbRenderBoard);$("sbLegendOld").hidden=!!S.sbDeg;$("sbLab").hidden=!S.sbDeg;$("sbDeg").checked=!!S.sbDeg;
   document.querySelectorAll("#sbLab button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===(S.sbLab||"n")?"true":"false"));if(S.sbDeg)degLegend(lg,root,sbScale().ivs);}
 $("sbDeg").addEventListener("change",e=>{S.sbDeg=e.target.checked;save();sbRenderBoard();});
 document.querySelectorAll("#sbLab button").forEach(b=>b.addEventListener("click",()=>{S.sbLab=b.dataset.l;save();sbRenderBoard();}));
