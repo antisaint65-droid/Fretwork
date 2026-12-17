@@ -902,6 +902,10 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
 .wr .wrkey{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
 .wr .wrkey .field{min-height:0;font-size:15px;padding:11px 14px}
 .wr .wrkey .seg button{padding:9px 12px}
+
+.sbpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sbpick label{display:grid;gap:8px;min-width:0}
+.sbpick .field{min-height:0;font-size:14px;padding:11px 12px;white-space:normal;font-family:var(--sans)}
 </style>
 
 <!-- ============ LEARN ============ -->
@@ -1412,6 +1416,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div class="row" style="flex-wrap:nowrap"><input class="field" id="sbTitle" placeholder="Name your song"><span class="tiny muted" id="sbSaved" style="min-width:44px"></span></div>
     <div><div class="eyebrow" style="margin-bottom:8px">Mood</div><div class="chips" id="sbMoods"></div><div class="small muted" id="sbMoodTip" style="margin-top:8px"></div></div>
     <div><div class="eyebrow" style="margin-bottom:8px">Key</div><div class="chips" id="sbRoots"></div></div>
+    <div class="sbpick"><label><span class="eyebrow">Scale</span><select class="field" id="sbScale"></select></label><label><span class="eyebrow">Tuning</span><select class="field" id="sbTun"></select></label></div>
     <div class="card pad"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><div class="eyebrow" id="sbMode">Ready</div><div class="jbig" id="sbName">–</div><div class="small muted" id="sbSub"></div><div class="small" id="sbFit"></div></div><div id="sbDg"></div></div>
       <label class="toggle"><input type="checkbox" id="sbListen"> Listen while I play</label></div>
     <div class="row" style="justify-content:space-between"><label class="toggle"><input type="checkbox" id="sbDeg"> Color notes by scale step</label><div class="seg" id="sbLab" hidden><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
