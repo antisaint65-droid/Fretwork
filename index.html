@@ -913,6 +913,10 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
 .wr .wrkey{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
 .wr .wrkey .field{min-height:0;font-size:15px;padding:11px 14px}
 .wr .wrkey .seg button{padding:9px 12px}
+
+.sbpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sbpick label{display:grid;gap:8px;min-width:0}
+.sbpick .field{min-height:0;font-size:14px;padding:11px 12px;white-space:normal;font-family:var(--sans)}
 </style>
 </head>
 <body>
@@ -1426,6 +1430,7 @@ body.ytrec .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:9
     <div class="row" style="flex-wrap:nowrap"><input class="field" id="sbTitle" placeholder="Name your song"><span class="tiny muted" id="sbSaved" style="min-width:44px"></span></div>
     <div><div class="eyebrow" style="margin-bottom:8px">Mood</div><div class="chips" id="sbMoods"></div><div class="small muted" id="sbMoodTip" style="margin-top:8px"></div></div>
     <div><div class="eyebrow" style="margin-bottom:8px">Key</div><div class="chips" id="sbRoots"></div></div>
+    <div class="sbpick"><label><span class="eyebrow">Scale</span><select class="field" id="sbScale"></select></label><label><span class="eyebrow">Tuning</span><select class="field" id="sbTun"></select></label></div>
     <div class="card pad"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><div class="eyebrow" id="sbMode">Ready</div><div class="jbig" id="sbName">–</div><div class="small muted" id="sbSub"></div><div class="small" id="sbFit"></div></div><div id="sbDg"></div></div>
       <label class="toggle"><input type="checkbox" id="sbListen"> Listen while I play</label></div>
     <div class="row" style="justify-content:space-between"><label class="toggle"><input type="checkbox" id="sbDeg"> Color notes by scale step</label><div class="seg" id="sbLab" hidden><button data-l="n" aria-pressed="true">Notes</button><button data-l="d" aria-pressed="false">Steps</button></div></div>
@@ -3934,7 +3939,9 @@ const PART_NAMES=["Intro","Verse","Chorus","Bridge","Solo","Outro"];
 if(!Array.isArray(S.builds))S.builds=[];
 const SB={song:null,live:null,rec:false,t0:0,pend:null,pendN:0,cur:null,lastR:0,onset:false,quiet:0,lastPos:null,timer:null,playQ:[],playStart:0,playIdx:-1,saveT:0,hl:-1};
 const moodOf=()=>MOODS.find(m=>m.id===SB.song.mood)||MOODS[0];
-const scalePcs=()=>moodOf().scale.map(i=>(SB.song.root+i)%12);
+/* the scale: the mood's own, or one picked from the Scale menu */
+const sbScale=()=>{const k=SB.song.scale;const sc=k!=null&&T.SCALES[k];return sc?{ivs:sc[1],name:sc[0].replace(/\s*\(.*\)/,"")}:{ivs:moodOf().scale,name:moodOf().sname};};
+const scalePcs=()=>sbScale().ivs.map(i=>(SB.song.root+i)%12);
 const moodChords=()=>moodOf().chords.map(([iv,q])=>NOTES[(SB.song.root+iv)%12]+q);
 function sbNew(){const m=MOODS[0];return {id:"b"+Date.now(),title:"",mood:m.id,root:m.root,bpm:90,parts:[{name:"Verse",ev:[]}],pi:0,updated:Date.now()};}
 function sbSave(){clearTimeout(SB.saveT);SB.saveT=setTimeout(()=>{SB.song.updated=Date.now();const i=S.builds.findIndex(x=>x.id===SB.song.id);const has=SB.song.parts.some(p=>p.ev.length)||SB.song.title;
@@ -3946,10 +3953,10 @@ function sbRenderBoard(){const sc=scalePcs(),root=SB.song.root,l=SB.live;const e
   $("sbBoard").innerHTML=boardSVG((si,f)=>{const m=OPEN[si]+f,pc=m%12;
     if(hlE&&hlE.k==="n"&&hlE.s===si&&hlE.f===f)return {cls:"target",label:NOTES[pc]};
     if(l){if(l.type==="note"&&m===l.midi)return {cls:sc.includes(pc)?"live":"out",label:NOTES[pc]};if(l.type==="chord"&&l.pcs.includes(pc))return {cls:sc.includes(pc)?"live":"out",label:NOTES[pc]};}
-    if(S.sbDeg){const ivs=moodOf().scale;return degMark(root,ivs,pc,S.sbLab);}
+    if(S.sbDeg){const ivs=sbScale().ivs;return degMark(root,ivs,pc,S.sbLab);}
     if(sc.includes(pc))return {cls:pc===root?"root":"tone",label:NOTES[pc]};return null;});
   const lg=$("sbLegend");lg.hidden=!S.sbDeg;$("sbLegendOld").hidden=!!S.sbDeg;$("sbLab").hidden=!S.sbDeg;$("sbDeg").checked=!!S.sbDeg;
-  document.querySelectorAll("#sbLab button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===(S.sbLab||"n")?"true":"false"));if(S.sbDeg)degLegend(lg,root,moodOf().scale);}
+  document.querySelectorAll("#sbLab button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===(S.sbLab||"n")?"true":"false"));if(S.sbDeg)degLegend(lg,root,sbScale().ivs);}
 $("sbDeg").addEventListener("change",e=>{S.sbDeg=e.target.checked;save();sbRenderBoard();});
 document.querySelectorAll("#sbLab button").forEach(b=>b.addEventListener("click",()=>{S.sbLab=b.dataset.l;save();sbRenderBoard();}));
 function sbLive(){const l=SB.live,sc=scalePcs();
@@ -3969,11 +3976,15 @@ function sbRenderParts(){const box=$("sbParts");box.innerHTML="";SB.song.parts.f
   const add=document.createElement("button");add.className="chip";add.textContent="+ Part";add.addEventListener("click",()=>{const used=SB.song.parts.map(p=>p.name);const name=PART_NAMES.find(n=>!used.includes(n))||"Part "+(SB.song.parts.length+1);
     SB.song.parts.push({name,ev:[]});SB.song.pi=SB.song.parts.length-1;sbRenderParts();sbRenderStrip();sbSave();});box.appendChild(add);}
 function sbRender(){$("sbTitle").value=SB.song.title||"";const mb=$("sbMoods");mb.innerHTML="";MOODS.forEach(m=>{const b=document.createElement("button");b.className="chip";b.textContent=m.name;b.setAttribute("aria-pressed",m.id===SB.song.mood?"true":"false");
-    b.addEventListener("click",()=>{const had=SB.song.parts.some(p=>p.ev.length);SB.song.mood=m.id;if(!had)SB.song.root=m.root;sbRender();sbSave();});mb.appendChild(b);});
-  $("sbMoodTip").textContent=NOTES[SB.song.root]+" "+moodOf().sname+". "+moodOf().tip;
+    b.addEventListener("click",()=>{const had=SB.song.parts.some(p=>p.ev.length);SB.song.mood=m.id;delete SB.song.scale;if(!had)SB.song.root=m.root;sbRender();sbSave();});mb.appendChild(b);});
+  $("sbMoodTip").textContent=NOTES[SB.song.root]+" "+sbScale().name+". "+(SB.song.scale!=null?"Your own scale. The chords still follow the "+moodOf().name.toLowerCase()+" mood.":moodOf().tip);
   const rb=$("sbRoots");rb.innerHTML="";NOTES.forEach((n,i)=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.setAttribute("aria-pressed",i===SB.song.root?"true":"false");b.addEventListener("click",()=>{SB.song.root=i;sbRender();sbSave();});rb.appendChild(b);});
   const cb=$("sbChords");cb.innerHTML="";moodChords().forEach(n=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.addEventListener("click",()=>{const v=voicingOf(n);if(v){const c=ac();strumV(v,c.currentTime+.02,.32,2);}sbAdd({k:"c",name:n},2);});cb.appendChild(b);});
+  const ss=$("sbScale");ss.innerHTML="";ss.add(new Option("Mood's scale ("+moodOf().sname+")","mood"));T.SCALES.forEach((q,i)=>ss.add(new Option(q[0],String(i))));ss.value=SB.song.scale!=null&&T.SCALES[SB.song.scale]?String(SB.song.scale):"mood";
+  const ts=$("sbTun");ts.innerHTML="";let hit=false;T.TUN_PRESETS.forEach((q,i)=>{const o=new Option(q.name,String(i));if(!hit&&T.sameTuning(q.tun,OPEN)){o.selected=true;hit=true;}ts.add(o);});if(!hit){const o=new Option(T.tuningName(OPEN),"cur");o.selected=true;ts.add(o);}
   $("sbBpm").value=String(SB.song.bpm);$("sbBpmOut").textContent=SB.song.bpm+" BPM";sbRenderParts();sbRenderStrip();sbLive();}
+$("sbScale").addEventListener("change",e=>{const v=e.target.value;if(v==="mood")delete SB.song.scale;else SB.song.scale=+v;sbRender();sbSave();});
+$("sbTun").addEventListener("change",e=>{const v=e.target.value;if(v==="cur")return;setTuning(T.TUN_PRESETS[+v].tun);SB.lastPos=null;sbRender();});
 function sbAdd(e,beats){const ev=curPart().ev;if(ev.length>=600){toast("This part is full. Add a new part.");return;}
   const step=(beats||.5)*60/SB.song.bpm;e.t=e.t!=null?e.t:(ev.length?ev[ev.length-1].t+step:0);ev.push(e);SB.hl=-1;sbRenderStrip();sbRenderParts();sbSave();}
 function sbAudition(e){const c=ac();if(e.k==="n")pluck(e.m,c.currentTime+.02,.45,1.2,(e.s-2.5)*.12);else{const v=voicingOf(e.name);if(v)strumV(v,c.currentTime+.02,.32,1.8);}}
